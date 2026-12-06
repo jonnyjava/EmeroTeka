@@ -173,7 +173,7 @@ export const PredictiveLocationSearchBar: React.FC<PredictiveLocationSearchBarPr
               }}
               onFocus={() => setIsFocused(true)}
               onKeyDown={handleKeyDown}
-              placeholder="Que argumentos quieres buscar?"
+              placeholder="Buscar destino, ciudad o país..."
               className="w-full pl-13 pr-32 py-4 bg-[#F8FAFC] hover:bg-white focus:bg-white border-2 border-[#CCD5EE] focus:border-[#2A3E92] rounded-xl text-base text-[#1B275E] placeholder:text-slate-400 font-medium transition-all shadow-xs focus:outline-hidden focus:ring-4 focus:ring-[#2A3E92]/15"
             />
 

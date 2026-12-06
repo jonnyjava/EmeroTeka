@@ -185,9 +185,9 @@ describe('TravelCatalogApp Presentation Orchestration', () => {
       />
     );
 
-    // Select magazine
-    const nationalGeographicCards = screen.getAllByText('National Geographic');
-    fireEvent.click(nationalGeographicCards[0]);
+    // Select magazine from showcase
+    const filterButtons = screen.getAllByText('Filtrar por esta revista');
+    fireEvent.click(filterButtons[0]);
 
     await act(async () => {
       vi.advanceTimersByTime(300);
@@ -196,7 +196,7 @@ describe('TravelCatalogApp Presentation Orchestration', () => {
     expect(screen.getByText(/Filtros activos:/)).toBeInTheDocument();
 
     // Reset filters
-    const resetButton = screen.getByRole('button', { name: /limpiar filtros/i });
+    const resetButton = screen.getByRole('button', { name: /restablecer búsqueda/i });
     fireEvent.click(resetButton);
 
     await act(async () => {
