@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
     }
 
     const blob = await put(file.name, file, {
-      access: 'private',
+      access: 'public',
     });
 
     return NextResponse.json({ success: true, url: blob.url });
