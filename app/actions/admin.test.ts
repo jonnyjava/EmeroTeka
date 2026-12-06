@@ -15,10 +15,6 @@ import { ManageArticlesUseCase } from '@/src/modules/admin-management/applicatio
 import { MagazineAdminDTO } from '@/src/modules/admin-management/domain/MagazineAdminEntity';
 import { ArticleAdminDTO, MagazineIssueOptionDTO } from '@/src/modules/admin-management/domain/ArticleAdminEntity';
 
-vi.mock('@/src/modules/admin-management/application/ManageMagazinesUseCase');
-vi.mock('@/src/modules/admin-management/application/ManageArticlesUseCase');
-vi.mock('@/src/modules/admin-management/infrastructure/PostgresAdminManagementRepository');
-
 describe('Server Actions: admin.ts', () => {
   beforeEach(() => {
     vi.clearAllMocks();

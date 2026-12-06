@@ -73,18 +73,8 @@ export const CatalogHeader: React.FC<CatalogHeaderProps> = ({
           {/* Article Total Badge */}
           <div className="flex items-center gap-2 bg-[#F8F9FC] border border-[#CCD5EE] px-3 py-1 rounded-lg text-xs font-mono text-[#1B275E]">
             <span className="w-2 h-2 rounded-full bg-[#0098B8] animate-pulse" />
-            <span className="font-bold">{totalArticles}</span>
+            <span className="font-bold">{totalArticles} Articulos</span>
           </div>
-
-          {/* Primary Action Button */}
-          <button
-            type="button"
-            onClick={onSearchFocus}
-            className="bg-[#2A3E92] hover:bg-[#1E2D69] text-white text-xs font-bold uppercase tracking-wider px-4 py-2 rounded-xl shadow-xs transition-all flex items-center gap-2 cursor-pointer"
-          >
-            <Search className="w-3.5 h-3.5 text-[#FFC72C]" />
-            <span>Explorar Archivo</span>
-          </button>
         </div>
       </div>
     </header>

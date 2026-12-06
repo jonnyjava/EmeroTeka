@@ -29,16 +29,16 @@ const natGeoSlab = Bitter({
 
 export const metadata: Metadata = {
   title: 'Catálogo de Revistas de Viajes',
-  description: 'Catálogo histórico y buscador especializado de artículos en revistas de viajes por localidad, país y región.',
+  description: 'Catálogo y buscador de artículos en revistas epecializada por localidad, país, región y tematica.',
   openGraph: {
     title: 'Catálogo de Revistas de Viajes',
-    description: 'Catálogo histórico y buscador especializado de artículos en revistas de viajes por localidad, país y región.',
+    description: 'Catálogo y buscador de artículos en revistas epecializada por localidad, país, región y tematica.',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Catálogo de Revistas de Viajes',
-    description: 'Catálogo histórico y buscador especializado de artículos en revistas de viajes por localidad, país y región.',
+    description: 'Catálogo y buscador de artículos en revistas epecializada por localidad, país, región y tematica.',
   },
 };
 
