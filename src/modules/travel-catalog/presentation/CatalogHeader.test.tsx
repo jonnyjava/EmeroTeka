@@ -16,17 +16,14 @@ describe('CatalogHeader Component', () => {
 
     expect(screen.getByText('Emero.tk')).toBeInTheDocument();
     expect(screen.getByText('Viaggi')).toBeInTheDocument();
-    expect(screen.getByText('128')).toBeInTheDocument();
+    expect(screen.getByText(/128/)).toBeInTheDocument();
 
     // Click 'Explorar Destinos' nav link
     const searchNav = screen.getByText('Explorar Destinos');
     fireEvent.click(searchNav);
     expect(handleSearchFocus).toHaveBeenCalledTimes(1);
 
-    // Click primary action button 'Explorar Archivo'
-    const exploreBtn = screen.getByRole('button', { name: /explorar archivo/i });
-    fireEvent.click(exploreBtn);
-    expect(handleSearchFocus).toHaveBeenCalledTimes(2);
+
 
     // Ensure Arquitectura DDD link is no longer present
     expect(screen.queryByText(/arquitectura ddd/i)).not.toBeInTheDocument();

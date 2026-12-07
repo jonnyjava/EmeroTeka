@@ -1,6 +1,6 @@
 import { and, desc, eq, ilike, or, sql } from 'drizzle-orm';
 import { db } from '../../../db/index.ts';
-import { articles, magazineIssues, magazines } from '../../../db/schema.ts';
+import { articles, magazineIssues, magazines, tags, themes } from '../../../db/schema.ts';
 import {
   IArticleRepository,
   MagazineSummary,
@@ -16,6 +16,64 @@ export class PostgresArticleRepository implements IArticleRepository {
    */
   public async searchArticles(filter: SearchArticlesFilter): Promise<SearchResult> {
     try {
+      const hasAnyFilter = Boolean(
+        (filter.query && filter.query.trim()) ||
+        filter.magazineId ||
+        filter.year ||
+        (filter.tag && filter.tag.trim())
+      );
+
+      // Requirement 7: If no search query, magazine, year, or tag filter is specified,
+      // show by default each magazineIssue only once (featured article or latest added, max 10 issues).
+      if (!hasAnyFilter) {
+        const issues = await db
+          .select()
+          .from(magazineIssues)
+          .orderBy(desc(magazineIssues.year), desc(magazineIssues.id))
+          .limit(10);
+
+        const resolvedRows = [];
+        for (const iss of issues) {
+          const featuredRows = await db
+            .select({
+              article: articles,
+              issue: magazineIssues,
+              magazine: magazines,
+            })
+            .from(articles)
+            .innerJoin(magazineIssues, eq(articles.issueId, magazineIssues.id))
+            .innerJoin(magazines, eq(articles.magazineId, magazines.id))
+            .where(and(eq(articles.issueId, iss.id), eq(articles.featured, true)))
+            .limit(1);
+
+          if (featuredRows.length > 0) {
+            resolvedRows.push(featuredRows[0]);
+          } else {
+            const latestRows = await db
+              .select({
+                article: articles,
+                issue: magazineIssues,
+                magazine: magazines,
+              })
+              .from(articles)
+              .innerJoin(magazineIssues, eq(articles.issueId, magazineIssues.id))
+              .innerJoin(magazines, eq(articles.magazineId, magazines.id))
+              .where(eq(articles.issueId, iss.id))
+              .orderBy(desc(articles.id))
+              .limit(1);
+
+            if (latestRows.length > 0) {
+              resolvedRows.push(latestRows[0]);
+            }
+          }
+        }
+
+        return {
+          articles: resolvedRows.map((row) => ArticleMapper.toDomain(row)),
+          totalCount: resolvedRows.length,
+        };
+      }
+
       const conditions = [];
 
       if (filter.query && filter.query.trim()) {
@@ -42,9 +100,13 @@ export class PostgresArticleRepository implements IArticleRepository {
         conditions.push(eq(magazineIssues.year, filter.year));
       }
 
+      if (filter.tag && filter.tag.trim()) {
+        const tagPattern = `%${filter.tag.trim()}%`;
+        conditions.push(ilike(articles.tags, tagPattern));
+      }
+
       const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
-      // Query matched articles with joined issue and magazine
       const rows = await db
         .select({
           article: articles,
@@ -56,10 +118,9 @@ export class PostgresArticleRepository implements IArticleRepository {
         .innerJoin(magazines, eq(articles.magazineId, magazines.id))
         .where(whereClause)
         .orderBy(desc(magazineIssues.year), articles.startPage)
-        .limit(filter.limit || 20)
+        .limit(filter.limit || 30)
         .offset(filter.offset || 0);
 
-      // Query total count for pagination metadata
       const countResult = await db
         .select({ count: sql<number>`count(*)` })
         .from(articles)
@@ -79,9 +140,6 @@ export class PostgresArticleRepository implements IArticleRepository {
     }
   }
 
-  /**
-   * Fetch a single article by its primary ID
-   */
   public async findById(id: number): Promise<Article | null> {
     try {
       const rows = await db
@@ -107,9 +165,6 @@ export class PostgresArticleRepository implements IArticleRepository {
     }
   }
 
-  /**
-   * Retrieve featured articles highlighted on catalog landing
-   */
   public async findFeatured(limit = 6): Promise<Article[]> {
     try {
       const rows = await db
@@ -132,16 +187,20 @@ export class PostgresArticleRepository implements IArticleRepository {
     }
   }
 
-  /**
-   * Retrieve summaries of indexed magazines
-   */
   public async getMagazines(): Promise<MagazineSummary[]> {
     try {
-      const allMagazines = await db.select().from(magazines).orderBy(magazines.name);
+      const allMagazines = await db
+        .select({
+          magazine: magazines,
+          theme: themes,
+        })
+        .from(magazines)
+        .innerJoin(themes, eq(magazines.themeId, themes.id))
+        .orderBy(magazines.name);
 
       const summaries: MagazineSummary[] = [];
 
-      for (const mag of allMagazines) {
+      for (const { magazine: mag, theme } of allMagazines) {
         const issuesCountRes = await db
           .select({ count: sql<number>`count(*)` })
           .from(magazineIssues)
@@ -157,6 +216,8 @@ export class PostgresArticleRepository implements IArticleRepository {
           name: mag.name,
           publisher: mag.publisher ?? undefined,
           country: mag.country ?? undefined,
+          themeName: theme.name,
+          themeIcon: theme.icon,
           issuesCount: Number(issuesCountRes[0]?.count ?? 0),
           articlesCount: Number(articlesCountRes[0]?.count ?? 0),
         });
@@ -169,9 +230,6 @@ export class PostgresArticleRepository implements IArticleRepository {
     }
   }
 
-  /**
-   * Distinct popular countries indexed from magazines
-   */
   public async getPopularDestinations(): Promise<string[]> {
     try {
       const distinctCountries = await db
@@ -189,6 +247,16 @@ export class PostgresArticleRepository implements IArticleRepository {
     } catch (error) {
       console.error('Error fetching popular destinations:', error);
       throw new Error('Error al consultar los destinos del catálogo.', { cause: error });
+    }
+  }
+
+  public async listAllTags(): Promise<string[]> {
+    try {
+      const rows = await db.select({ name: tags.name }).from(tags).orderBy(tags.name);
+      return rows.map((r) => r.name);
+    } catch (error) {
+      console.error('Error listing all tags:', error);
+      return [];
     }
   }
 }

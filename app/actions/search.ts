@@ -11,14 +11,6 @@ import {
 } from '@/src/modules/travel-catalog/application/GetCatalogOverviewUseCase.ts';
 import { ArticleDTO } from '@/src/modules/travel-catalog/domain/Article.ts';
 
-/**
- * Composition Root for Magazine Catalog Domain
- *
- * Assembles the infrastructure layer (PostgreSQL / Cloud SQL) and application use cases
- * to expose server actions directly to presentation components.
- */
-
-// Singleton instances for Server Actions composition
 const postgresArticleRepository = new PostgresArticleRepository();
 const searchArticlesUseCase = new SearchArticlesUseCase(postgresArticleRepository);
 const catalogOverviewUseCase = new GetCatalogOverviewUseCase(postgresArticleRepository);
@@ -27,11 +19,9 @@ export interface SearchActionParams {
   query: string;
   magazineId?: number;
   year?: number;
+  tag?: string;
 }
 
-/**
- * Server Action: Search articles by destination, location, title, or keywords
- */
 export async function searchArticlesAction(
   params: SearchActionParams
 ): Promise<SearchArticlesResponse> {
@@ -40,6 +30,7 @@ export async function searchArticlesAction(
       query: params.query || '',
       magazineId: params.magazineId,
       year: params.year,
+      tag: params.tag,
       limit: 30,
     });
   } catch (error) {
@@ -55,9 +46,6 @@ export async function searchArticlesAction(
   }
 }
 
-/**
- * Server Action: Load initial catalog overview (magazines list, featured articles, popular destinations)
- */
 export async function getCatalogOverviewAction(): Promise<CatalogOverviewResponse> {
   try {
     return await catalogOverviewUseCase.execute();
@@ -67,13 +55,11 @@ export async function getCatalogOverviewAction(): Promise<CatalogOverviewRespons
       magazines: [],
       featuredArticles: [],
       popularDestinations: [],
+      allTags: [],
     };
   }
 }
 
-/**
- * Server Action: Get single article details
- */
 export async function getArticleDetailAction(id: number): Promise<ArticleDTO | null> {
   try {
     const article = await postgresArticleRepository.findById(id);

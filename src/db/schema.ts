@@ -9,12 +9,23 @@ export const users = pgTable('users', {
   createdAt: timestamp('created_at').defaultNow(),
 });
 
+// Travel Themes Entity
+export const themes = pgTable('themes', {
+  id: serial('id').primaryKey(),
+  name: text('name').notNull().unique(),
+  icon: text('icon').notNull(),
+  createdAt: timestamp('created_at').defaultNow(),
+});
+
 // Travel Magazines
 export const magazines = pgTable('magazines', {
   id: serial('id').primaryKey(),
   name: text('name').notNull().unique(),
   publisher: text('publisher'),
   country: text('country'),
+  themeId: integer('theme_id')
+    .references(() => themes.id, { onDelete: 'restrict' })
+    .notNull(),
   createdAt: timestamp('created_at').defaultNow(),
 });
 
@@ -61,7 +72,15 @@ export const tags = pgTable('tags', {
 
 
 // Relational Mappings
-export const magazinesRelations = relations(magazines, ({ many }) => ({
+export const themesRelations = relations(themes, ({ many }) => ({
+  magazines: many(magazines),
+}));
+
+export const magazinesRelations = relations(magazines, ({ one, many }) => ({
+  theme: one(themes, {
+    fields: [magazines.themeId],
+    references: [themes.id],
+  }),
   issues: many(magazineIssues),
   articles: many(articles),
 }));

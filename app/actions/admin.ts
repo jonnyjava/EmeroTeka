@@ -4,23 +4,94 @@ import { PostgresAdminManagementRepository } from '@/src/modules/admin-managemen
 import { ManageMagazinesUseCase } from '@/src/modules/admin-management/application/ManageMagazinesUseCase';
 import { ManageMagazineIssuesUseCase } from '@/src/modules/admin-management/application/ManageMagazineIssuesUseCase';
 import { ManageArticlesUseCase } from '@/src/modules/admin-management/application/ManageArticlesUseCase';
+import { ManageThemesUseCase } from '@/src/modules/admin-management/application/ManageThemesUseCase';
 import { MagazineAdminDTO } from '@/src/modules/admin-management/domain/MagazineAdminEntity';
 import { MagazineIssueAdminDTO } from '@/src/modules/admin-management/domain/MagazineIssueAdminEntity';
 import {
   ArticleAdminDTO,
   MagazineIssueOptionDTO,
 } from '@/src/modules/admin-management/domain/ArticleAdminEntity';
+import { ThemeAdminDTO } from '@/src/modules/admin-management/domain/ThemeAdminEntity';
 
 // Composition root for Admin Management Server Actions
 const adminRepository = new PostgresAdminManagementRepository();
 const manageMagazinesUseCase = new ManageMagazinesUseCase(adminRepository);
 const manageMagazineIssuesUseCase = new ManageMagazineIssuesUseCase(adminRepository);
 const manageArticlesUseCase = new ManageArticlesUseCase(adminRepository);
+const manageThemesUseCase = new ManageThemesUseCase(adminRepository);
 
 export interface ServerActionResponse<T> {
   success: boolean;
   data?: T;
   error?: string;
+}
+
+// ===================== THEMES ACTIONS =====================
+
+export async function getAdminThemesAction(
+  search?: string
+): Promise<ServerActionResponse<ThemeAdminDTO[]>> {
+  try {
+    const data = await manageThemesUseCase.list(search);
+    return { success: true, data };
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Error al obtener temas.';
+    console.error('getAdminThemesAction error:', error);
+    return { success: false, error: message };
+  }
+}
+
+export async function createAdminThemeAction(
+  input: unknown
+): Promise<ServerActionResponse<ThemeAdminDTO>> {
+  try {
+    const data = await manageThemesUseCase.create(input);
+    return { success: true, data };
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Error al crear el tema.';
+    console.error('createAdminThemeAction error:', error);
+    return { success: false, error: message };
+  }
+}
+
+export async function updateAdminThemeAction(
+  id: number,
+  input: unknown
+): Promise<ServerActionResponse<ThemeAdminDTO>> {
+  try {
+    const data = await manageThemesUseCase.update(id, input);
+    return { success: true, data };
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Error al actualizar el tema.';
+    console.error('updateAdminThemeAction error:', error);
+    return { success: false, error: message };
+  }
+}
+
+export async function deleteAdminThemeAction(
+  id: number
+): Promise<ServerActionResponse<boolean>> {
+  try {
+    const success = await manageThemesUseCase.delete(id);
+    return { success: true, data: success };
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Error al eliminar el tema.';
+    console.error('deleteAdminThemeAction error:', error);
+    return { success: false, error: message };
+  }
+}
+
+export async function getAdminTagCountsAction(): Promise<
+  ServerActionResponse<{ tag: string; count: number }[]>
+> {
+  try {
+    const data = await adminRepository.listTagCounts();
+    return { success: true, data };
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Error al obtener conteo de etiquetas.';
+    console.error('getAdminTagCountsAction error:', error);
+    return { success: false, error: message };
+  }
 }
 
 // ===================== MAGAZINES ACTIONS =====================
@@ -213,4 +284,3 @@ export async function getAdminTagsAction(): Promise<ServerActionResponse<string[
     return { success: false, error: message };
   }
 }
-

@@ -11,6 +11,10 @@ import {
   ArticleInput,
   MagazineIssueOptionDTO,
 } from '../domain/ArticleAdminEntity';
+import {
+  ThemeAdminDTO,
+  ThemeInput,
+} from '../domain/ThemeAdminEntity';
 
 export interface IAdminManagementRepository {
   // Magazines
@@ -39,4 +43,12 @@ export interface IAdminManagementRepository {
 
   // Tags lookup helper
   listTags(): Promise<string[]>;
+  listTagCounts?: () => Promise<{ tag: string; count: number }[]>;
+
+  // Themes
+  listThemes?: (search?: string) => Promise<ThemeAdminDTO[]>;
+  getThemeById?: (id: number) => Promise<ThemeAdminDTO | null>;
+  createTheme?: (input: ThemeInput) => Promise<ThemeAdminDTO>;
+  updateTheme?: (id: number, input: ThemeInput) => Promise<ThemeAdminDTO>;
+  deleteTheme?: (id: number) => Promise<boolean>;
 }

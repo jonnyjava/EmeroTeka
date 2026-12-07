@@ -11,19 +11,24 @@ import {
   AlertTriangle,
   X,
   CheckCircle2,
+  Compass,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
 import { MagazineAdminDTO, MagazineInput, MagazineInputSchema } from '../domain/MagazineAdminEntity';
+import { ThemeAdminDTO } from '../domain/ThemeAdminEntity';
 import {
   getAdminMagazinesAction,
   createAdminMagazineAction,
   updateAdminMagazineAction,
   deleteAdminMagazineAction,
+  getAdminThemesAction,
 } from '@/app/actions/admin';
 
 export function MagazineManagementSection() {
   const [magazines, setMagazines] = useState<MagazineAdminDTO[]>([]);
+  const [themes, setThemes] = useState<ThemeAdminDTO[]>([]);
   const [search, setSearch] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -39,6 +44,7 @@ export function MagazineManagementSection() {
     name: '',
     publisher: '',
     country: '',
+    themeId: 0,
   });
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [isPending, startTransition] = useTransition();
@@ -46,14 +52,20 @@ export function MagazineManagementSection() {
 
   useEffect(() => {
     let ignore = false;
-    async function fetchMagazines() {
+    async function loadData() {
       try {
-        const res = await getAdminMagazinesAction(search || undefined);
+        const [magRes, themeRes] = await Promise.all([
+          getAdminMagazinesAction(search || undefined),
+          getAdminThemesAction(),
+        ]);
         if (!ignore) {
-          if (res.success && res.data) {
-            setMagazines(res.data);
+          if (magRes.success && magRes.data) {
+            setMagazines(magRes.data);
           } else {
-            setErrorMessage(res.error || 'Error al cargar las revistas.');
+            setErrorMessage(magRes.error || 'Error al cargar las revistas.');
+          }
+          if (themeRes.success && themeRes.data) {
+            setThemes(themeRes.data);
           }
           setIsLoading(false);
         }
@@ -65,7 +77,7 @@ export function MagazineManagementSection() {
       }
     }
 
-    fetchMagazines();
+    loadData();
     return () => {
       ignore = true;
     };
@@ -73,11 +85,13 @@ export function MagazineManagementSection() {
 
   // Handle open create modal
   const handleOpenCreate = () => {
+    const defaultThemeId = themes[0]?.id || 0;
     setEditingMagazine(null);
     setFormData({
       name: '',
       publisher: '',
       country: '',
+      themeId: defaultThemeId,
     });
     setFormErrors({});
     setIsModalOpen(true);
@@ -90,6 +104,7 @@ export function MagazineManagementSection() {
       name: mag.name,
       publisher: mag.publisher || '',
       country: mag.country || '',
+      themeId: mag.themeId || themes[0]?.id || 0,
     });
     setFormErrors({});
     setIsModalOpen(true);
@@ -159,7 +174,6 @@ export function MagazineManagementSection() {
     });
   };
 
-  // Filtered view
   const magazineList = useMemo(() => magazines, [magazines]);
 
   return (
@@ -174,7 +188,7 @@ export function MagazineManagementSection() {
             </h2>
           </div>
           <p className="text-xs text-[#64748B] mt-1 font-sans">
-            Crea, actualiza o elimina publicaciones periódicas y cabeceras del catálogo.
+            Crea, actualiza o elimina publicaciones periódicas asociadas a temas editoriales.
           </p>
         </div>
 
@@ -190,36 +204,24 @@ export function MagazineManagementSection() {
 
       {/* Notifications */}
       {successMessage && (
-        <div
-          data-testid="magazine-success-alert"
-          className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center justify-between"
-        >
+        <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center justify-between">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>{successMessage}</span>
           </div>
-          <button
-            onClick={() => setSuccessMessage(null)}
-            className="text-emerald-700 hover:text-emerald-900 cursor-pointer"
-          >
+          <button onClick={() => setSuccessMessage(null)} className="cursor-pointer">
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
 
       {errorMessage && (
-        <div
-          data-testid="magazine-error-alert"
-          className="p-3 bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center justify-between"
-        >
+        <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center justify-between">
           <div className="flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
             <span>{errorMessage}</span>
           </div>
-          <button
-            onClick={() => setErrorMessage(null)}
-            className="text-rose-700 hover:text-rose-900 cursor-pointer"
-          >
+          <button onClick={() => setErrorMessage(null)} className="cursor-pointer">
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -231,7 +233,7 @@ export function MagazineManagementSection() {
         <Input
           data-testid="magazine-search-input"
           type="text"
-          placeholder="Buscar revistas por nombre, país o editorial..."
+          placeholder="Buscar revistas por nombre, país, editorial o tema..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="pl-9 text-xs bg-white border-[#CBD5E1] rounded-none h-9 text-[#1B275E]"
@@ -241,30 +243,20 @@ export function MagazineManagementSection() {
       {/* Table / List */}
       <div className="bg-white border border-[#CBD5E1] shadow-xs overflow-x-auto">
         {isLoading ? (
-          <div
-            data-testid="magazine-loading-state"
-            className="p-12 flex flex-col items-center justify-center text-center text-[#64748B]"
-          >
+          <div className="p-12 flex flex-col items-center justify-center text-center text-[#64748B]">
             <Loader2 className="w-6 h-6 animate-spin text-[#D2A446] mb-2" />
             <span className="text-xs font-mono">Cargando catálogo de revistas...</span>
           </div>
         ) : magazineList.length === 0 ? (
-          <div
-            data-testid="magazine-empty-state"
-            className="p-12 text-center text-[#64748B]"
-          >
-            <p className="text-sm font-serif font-bold text-[#1B275E]">
-              No se encontraron revistas
-            </p>
-            <p className="text-xs mt-1">
-              {search ? 'Intenta con otro término de búsqueda.' : 'Crea la primera revista pulsando "Nueva Revista".'}
-            </p>
+          <div className="p-12 text-center text-[#64748B]">
+            <p className="text-sm font-serif font-bold text-[#1B275E]">No se encontraron revistas</p>
+            <p className="text-xs mt-1">Crea la primera revista pulsando &quot;Nueva Revista&quot;.</p>
           </div>
         ) : (
           <table data-testid="magazines-table" className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-[#0E152E] text-white font-mono uppercase tracking-wider text-[10px] border-b border-[#23356E]">
-                <th className="py-3 px-4">Revista</th>
+                <th className="py-3 px-4">Revista & Tema</th>
                 <th className="py-3 px-4">Editorial & País</th>
                 <th className="py-3 px-4">Contenido</th>
                 <th className="py-3 px-4 text-right">Acciones</th>
@@ -272,13 +264,16 @@ export function MagazineManagementSection() {
             </thead>
             <tbody className="divide-y divide-[#E2E8F0]">
               {magazineList.map((mag) => (
-                <tr
-                  key={mag.id}
-                  data-testid={`magazine-row-${mag.id}`}
-                  className="hover:bg-[#F8FAFC] transition-colors"
-                >
-                  <td className="py-3 px-4 font-serif font-bold text-[#1B275E]">
-                    <span className="text-sm">{mag.name}</span>
+                <tr key={mag.id} data-testid={`magazine-row-${mag.id}`} className="hover:bg-[#F8FAFC] transition-colors">
+                  <td className="py-3 px-4">
+                    <span className="font-serif font-bold text-[#1B275E] text-sm block">
+                      {mag.name}
+                    </span>
+                    {mag.themeName && (
+                      <Badge className="mt-1 bg-[#D2A446]/20 text-[#9E731B] border border-[#D2A446]/40 text-[9px] font-mono rounded-none">
+                        Tema: {mag.themeName}
+                      </Badge>
+                    )}
                   </td>
                   <td className="py-3 px-4 font-sans text-[#334155]">
                     <div>{mag.publisher || '—'}</div>
@@ -291,7 +286,6 @@ export function MagazineManagementSection() {
                   <td className="py-3 px-4 text-right">
                     <div className="flex items-center justify-end gap-1">
                       <Button
-                        data-testid={`magazine-edit-btn-${mag.id}`}
                         variant="ghost"
                         size="sm"
                         onClick={() => handleOpenEdit(mag)}
@@ -301,7 +295,6 @@ export function MagazineManagementSection() {
                         <Edit2 className="w-3.5 h-3.5" />
                       </Button>
                       <Button
-                        data-testid={`magazine-delete-btn-${mag.id}`}
                         variant="ghost"
                         size="sm"
                         onClick={() => setDeletingMagazine(mag)}
@@ -321,10 +314,7 @@ export function MagazineManagementSection() {
 
       {/* Modal Dialog: Create / Edit Magazine */}
       {isModalOpen && (
-        <div
-          data-testid="magazine-form-modal"
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
-        >
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white border border-[#23356E] w-full max-w-lg shadow-2xl p-6 relative">
             <div className="flex items-center justify-between pb-4 border-b border-[#E2E8F0] mb-4">
               <div className="flex items-center gap-2">
@@ -333,17 +323,12 @@ export function MagazineManagementSection() {
                   {editingMagazine ? 'Editar Revista' : 'Nueva Revista'}
                 </h3>
               </div>
-              <button
-                data-testid="magazine-modal-close-btn"
-                onClick={() => setIsModalOpen(false)}
-                className="text-[#64748B] hover:text-[#1B275E] cursor-pointer"
-              >
+              <button onClick={() => setIsModalOpen(false)} className="cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <form onSubmit={handleSubmitForm} className="space-y-4">
-              {/* Name */}
               <div>
                 <label className="block text-xs font-mono uppercase text-[#334155] mb-1 font-semibold">
                   Nombre de la Revista *
@@ -352,24 +337,43 @@ export function MagazineManagementSection() {
                   data-testid="magazine-form-name"
                   type="text"
                   required
-                  placeholder="ej. National Geographic, Geo, Altaïr..."
+                  placeholder="ej. National Geographic..."
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   className="text-xs rounded-none"
                 />
-                {formErrors.name && (
-                  <p className="text-[11px] text-rose-600 mt-1 font-sans">{formErrors.name}</p>
-                )}
+                {formErrors.name && <p className="text-[11px] text-rose-600 mt-1">{formErrors.name}</p>}
               </div>
 
-              {/* Publisher & Country */}
+              <div>
+                <label className="block text-xs font-mono uppercase text-[#334155] mb-1 font-semibold">
+                  Tema Editorial (Mandatory) *
+                </label>
+                <select
+                  data-testid="magazine-form-theme-select"
+                  required
+                  value={formData.themeId || ''}
+                  onChange={(e) => setFormData({ ...formData, themeId: Number(e.target.value) })}
+                  className="w-full text-xs bg-white border border-[#CBD5E1] p-2 rounded-none text-[#1B275E] cursor-pointer"
+                >
+                  <option value="" disabled>
+                    Selecciona un tema...
+                  </option>
+                  {themes.map((th) => (
+                    <option key={th.id} value={th.id}>
+                      {th.name}
+                    </option>
+                  ))}
+                </select>
+                {formErrors.themeId && <p className="text-[11px] text-rose-600 mt-1">{formErrors.themeId}</p>}
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-mono uppercase text-[#334155] mb-1">
                     Editorial / Publicador
                   </label>
                   <Input
-                    data-testid="magazine-form-publisher"
                     type="text"
                     placeholder="ej. National Geographic Society"
                     value={formData.publisher || ''}
@@ -382,9 +386,8 @@ export function MagazineManagementSection() {
                     País de Origen
                   </label>
                   <Input
-                    data-testid="magazine-form-country"
                     type="text"
-                    placeholder="ej. Estados Unidos, España..."
+                    placeholder="ej. Estados Unidos"
                     value={formData.country || ''}
                     onChange={(e) => setFormData({ ...formData, country: e.target.value })}
                     className="text-xs rounded-none"
@@ -392,10 +395,8 @@ export function MagazineManagementSection() {
                 </div>
               </div>
 
-              {/* Form Buttons */}
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
                 <Button
-                  data-testid="magazine-cancel-btn"
                   type="button"
                   variant="outline"
                   onClick={() => setIsModalOpen(false)}
@@ -405,7 +406,6 @@ export function MagazineManagementSection() {
                   Cancelar
                 </Button>
                 <Button
-                  data-testid="magazine-submit-btn"
                   type="submit"
                   disabled={isPending}
                   className="bg-[#1B275E] hover:bg-[#2A3E92] text-white text-xs font-mono uppercase rounded-none h-9 px-4 flex items-center gap-2 cursor-pointer"
@@ -419,34 +419,23 @@ export function MagazineManagementSection() {
         </div>
       )}
 
-      {/* Delete Confirmation Dialog */}
+      {/* Delete Confirmation */}
       {deletingMagazine && (
-        <div
-          data-testid="magazine-delete-dialog"
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
-        >
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white border border-rose-300 w-full max-w-md shadow-2xl p-6">
             <div className="flex items-start gap-3 mb-4">
               <div className="w-9 h-9 bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
                 <AlertTriangle className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="font-serif font-bold text-base text-[#1B275E]">
-                  Eliminar Revista
-                </h3>
+                <h3 className="font-serif font-bold text-base text-[#1B275E]">Eliminar Revista</h3>
                 <p className="text-xs text-[#64748B] mt-1">
-                  ¿Estás seguro de que deseas eliminar permanentemente{' '}
-                  <span className="font-semibold text-[#1B275E]">
-                    &quot;{deletingMagazine.name}&quot;
-                  </span>
-                  ? Esta acción también eliminará todas las ediciones y artículos asociados a esta revista.
+                  ¿Estás seguro de eliminar <span className="font-semibold">&quot;{deletingMagazine.name}&quot;</span>?
                 </p>
               </div>
             </div>
-
             <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
               <Button
-                data-testid="magazine-cancel-delete-btn"
                 variant="outline"
                 size="sm"
                 onClick={() => setDeletingMagazine(null)}
@@ -456,7 +445,6 @@ export function MagazineManagementSection() {
                 Cancelar
               </Button>
               <Button
-                data-testid="magazine-confirm-delete-btn"
                 variant="destructive"
                 size="sm"
                 onClick={handleConfirmDelete}

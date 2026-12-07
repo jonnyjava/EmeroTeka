@@ -1,0 +1,14 @@
+- [done] Upgrade next@15.1.7 to next@16.3.0
+- [done] In the admin page, in each tab, show the list of items ordered alphabetically by default. 
+- [done] In the admin page, in the Article tab add a toggle button to search Articles by "Only featured". By default is off and when is on then show only Articles with the "featured" attribute equal to true, otherwise show all them
+- [done] In the admin page, in the Article tab, when rendering the list, show under each article the tags associated to it. 
+- [done] In the admin page, in the Article tab, allow to order the list by the Title or magazineIssue clicking in the table header.
+- [done] In the admin page add a new tab to list all the tags associated to the Articles with a number counting how many articles have that tag
+- [done] In the homepage show by default each magazineIssue only once. If the magazineIssue has a feature article, show that one, otherwise fallback to the latest added. Do not show more than 10 magazineIssues.
+- [done] In the homepage, in the ArticleCard component add a line above the footer with the tags associated to that Article. They are buttons to use to filter Articles exactly as in the LocationSearchBar component 
+- [done] In the PredictiveLocationSearchBar component remove the block called "Live Status Metric Card" 
+- [done] In the PredictiveLocationSearchBar component add a input box to filter by tag. It's an autocomplete box showing the tags matching the typed text.
+- [done] Create a new entity called "Theme" with two attributes: "name" and "icon" both values are mandatory. 
+- [done] In the admin page add a new tab to manage the"Theme" entity. The icon must be selected with a visual icon selector. 
+- [done] Add a new attribute to the Magazine entity to reference the Theme created in the previous step, it's mandatory. 
+- [done] In the homepage in the MagazineShowcase component show the badge in each Magazine with the Theme

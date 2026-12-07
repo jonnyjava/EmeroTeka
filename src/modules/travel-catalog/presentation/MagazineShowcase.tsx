@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { ArrowRight, BookOpen, Compass, Award } from 'lucide-react';
+import { ArrowRight, BookOpen, Compass } from 'lucide-react';
 import { MagazineSummary } from '../domain/IArticleRepository.ts';
 
 interface MagazineShowcaseProps {
@@ -22,14 +22,14 @@ export const MagazineShowcase: React.FC<MagazineShowcaseProps> = ({
           <div className="flex items-center gap-2 mb-1">
             <span className="w-2.5 h-2.5 bg-[#FFC72C] rounded-xs" />
             <span className="text-xs uppercase tracking-wider font-mono text-[#2A3E92] font-bold block">
-              Hemeroteca & Ediciones de Referencia
+              Revistas disponibles
             </span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#1B275E] tracking-tight">
             Colección de Revistas y Guías Indexadas
           </h2>
           <p className="text-sm text-[#475569] mt-1.5 max-w-2xl leading-relaxed">
-            Publicaciones geográficas, crónicas de expedición y guías de viaje registradas en la base de datos PostgreSQL de Cloud SQL, estructuradas por números y páginas exactas.
+            Publicaciones geográficas, crónicas de expediciones, y guías de viaje clasificadas por tema editorial.
           </p>
         </div>
 
@@ -59,15 +59,8 @@ export const MagazineShowcase: React.FC<MagazineShowcaseProps> = ({
                   : 'bg-white text-[#1B275E] border-[#DCE2EE] hover:border-[#2A3E92] hover:shadow-md'
               }`}
             >
-              {/* Special Pre-2022 Lonely Planet Badge on LP Magazine */}
               {isLonelyPlanet && (
-                <div
-                  className={`absolute top-0 right-0 px-3 py-1 text-[10px] font-mono font-bold uppercase rounded-bl-lg tracking-wider ${
-                    isSelected
-                      ? 'bg-[#FFC72C] text-[#1B275E]'
-                      : 'bg-[#FFC72C] text-[#1B275E]'
-                  }`}
-                >
+                <div className="absolute top-0 right-0 px-3 py-1 text-[10px] font-mono font-bold uppercase rounded-bl-lg tracking-wider bg-[#FFC72C] text-[#1B275E]">
                   Referente Guías
                 </div>
               )}
@@ -101,16 +94,30 @@ export const MagazineShowcase: React.FC<MagazineShowcaseProps> = ({
                     mag.name.toLowerCase().includes('national geographic')
                       ? 'font-display tracking-wider font-extrabold uppercase text-lg sm:text-xl'
                       : 'font-serif font-bold tracking-tight'
-                  } ${
-                    isSelected ? 'text-white' : 'text-[#1B275E]'
-                  }`}
+                  } ${isSelected ? 'text-white' : 'text-[#1B275E]'}`}
                 >
                   {mag.name}
                 </h3>
 
+                {/* Theme badge (Item 14) */}
+                {mag.themeName && (
+                  <div className="mt-2">
+                    <span
+                      className={`inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider px-2.5 py-1 rounded-md border ${
+                        isSelected
+                          ? 'bg-white/15 text-white border-white/30'
+                          : 'bg-[#EEF2FF] text-[#2A3E92] border-[#CCD5EE]'
+                      }`}
+                    >
+                      <Compass className="w-3 h-3 text-[#D2A446]" />
+                      Tema: {mag.themeName}
+                    </span>
+                  </div>
+                )}
+
                 {mag.publisher && (
                   <p
-                    className={`text-xs mt-1 font-medium ${
+                    className={`text-xs mt-2 font-medium ${
                       isSelected ? 'text-white/80' : 'text-slate-500'
                     }`}
                   >

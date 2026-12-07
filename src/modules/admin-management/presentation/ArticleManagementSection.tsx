@@ -12,6 +12,7 @@ import {
   X,
   CheckCircle2,
   Sparkles,
+  ArrowUpDown,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -38,9 +39,12 @@ export function ArticleManagementSection() {
   const [magazines, setMagazines] = useState<MagazineAdminDTO[]>([]);
   const [issueOptions, setIssueOptions] = useState<MagazineIssueOptionDTO[]>([]);
 
-  // Search & Filter
+  // Search & Filter & Sort
   const [search, setSearch] = useState('');
   const [selectedMagazineId, setSelectedMagazineId] = useState<number | undefined>(undefined);
+  const [onlyFeatured, setOnlyFeatured] = useState(false);
+  const [sortBy, setSortBy] = useState<'title' | 'magazineIssue'>('title');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
 
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -123,7 +127,6 @@ export function ArticleManagementSection() {
     setShowTagSuggestions(false);
   };
 
-
   // Initial load for magazines and issue options
   useEffect(() => {
     let ignore = false;
@@ -182,13 +185,43 @@ export function ArticleManagementSection() {
     };
   }, [search, selectedMagazineId, refreshKey]);
 
-  // Filtered issue options based on selected magazine in modal form
+  // Filter and Sort articles
+  const processedArticles = useMemo(() => {
+    let result = [...articles];
+    if (onlyFeatured) {
+      result = result.filter((a) => a.featured);
+    }
+
+    result.sort((a, b) => {
+      if (sortBy === 'title') {
+        const comp = a.title.localeCompare(b.title);
+        return sortOrder === 'asc' ? comp : -comp;
+      } else {
+        // magazineIssue sort: compare magazineName then issueNumber
+        const magComp = a.magazineName.localeCompare(b.magazineName);
+        if (magComp !== 0) return sortOrder === 'asc' ? magComp : -magComp;
+        const issComp = a.issueNumber.localeCompare(b.issueNumber);
+        return sortOrder === 'asc' ? issComp : -issComp;
+      }
+    });
+
+    return result;
+  }, [articles, onlyFeatured, sortBy, sortOrder]);
+
+  const handleSort = (column: 'title' | 'magazineIssue') => {
+    if (sortBy === column) {
+      setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortBy(column);
+      setSortOrder('asc');
+    }
+  };
+
   const availableIssuesForForm = useMemo(() => {
     if (!formData.magazineId) return issueOptions;
     return issueOptions.filter((opt) => opt.magazineId === formData.magazineId);
   }, [issueOptions, formData.magazineId]);
 
-  // Open Create Modal
   const handleOpenCreate = () => {
     const defaultMag = magazines[0]?.id || 0;
     const defaultIssue = issueOptions.find((i) => i.magazineId === defaultMag)?.id || 0;
@@ -211,7 +244,6 @@ export function ArticleManagementSection() {
     setIsModalOpen(true);
   };
 
-  // Open Edit Modal
   const handleOpenEdit = (art: ArticleAdminDTO) => {
     setEditingArticle(art);
     setFormData({
@@ -231,7 +263,6 @@ export function ArticleManagementSection() {
     setIsModalOpen(true);
   };
 
-  // Handle magazine change in form
   const handleFormMagazineChange = (magId: number) => {
     const matchingIssues = issueOptions.filter((i) => i.magazineId === magId);
     const newIssueId = matchingIssues[0]?.id || 0;
@@ -242,7 +273,6 @@ export function ArticleManagementSection() {
     }));
   };
 
-  // Submit create or edit form
   const handleSubmitForm = (e: React.FormEvent) => {
     e.preventDefault();
     setFormErrors({});
@@ -287,7 +317,6 @@ export function ArticleManagementSection() {
     });
   };
 
-  // Handle delete confirmation
   const handleConfirmDelete = () => {
     if (!deletingArticle) return;
     startTransition(async () => {
@@ -334,44 +363,32 @@ export function ArticleManagementSection() {
 
       {/* Notifications */}
       {successMessage && (
-        <div
-          data-testid="article-success-alert"
-          className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center justify-between"
-        >
+        <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center justify-between">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>{successMessage}</span>
           </div>
-          <button
-            onClick={() => setSuccessMessage(null)}
-            className="text-emerald-700 hover:text-emerald-900 cursor-pointer"
-          >
+          <button onClick={() => setSuccessMessage(null)} className="cursor-pointer">
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
 
       {errorMessage && (
-        <div
-          data-testid="article-error-alert"
-          className="p-3 bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center justify-between"
-        >
+        <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center justify-between">
           <div className="flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
             <span>{errorMessage}</span>
           </div>
-          <button
-            onClick={() => setErrorMessage(null)}
-            className="text-rose-700 hover:text-rose-900 cursor-pointer"
-          >
+          <button onClick={() => setErrorMessage(null)} className="cursor-pointer">
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
 
-      {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
+      {/* Filter, Search & Featured Toggle */}
+      <div className="flex flex-col sm:flex-row gap-3 items-center">
+        <div className="relative flex-1 w-full">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
           <Input
             data-testid="article-search-input"
@@ -379,7 +396,7 @@ export function ArticleManagementSection() {
             placeholder="Buscar artículos por título, autor o temática..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 text-xs bg-white border-[#CBD5E1] rounded-none h-9 text-[#1B275E]"
+            className="pl-9 text-xs bg-white border-[#CBD5E1] rounded-none h-9 text-[#1B275E] w-full"
           />
         </div>
 
@@ -387,7 +404,7 @@ export function ArticleManagementSection() {
           data-testid="article-filter-magazine"
           value={selectedMagazineId || ''}
           onChange={(e) => setSelectedMagazineId(e.target.value ? Number(e.target.value) : undefined)}
-          className="text-xs bg-white border border-[#CBD5E1] px-3 py-2 rounded-none h-9 text-[#1B275E] cursor-pointer"
+          className="text-xs bg-white border border-[#CBD5E1] px-3 py-2 rounded-none h-9 text-[#1B275E] cursor-pointer w-full sm:w-auto"
         >
           <option value="">Todas las Revistas</option>
           {magazines.map((m) => (
@@ -396,28 +413,34 @@ export function ArticleManagementSection() {
             </option>
           ))}
         </select>
+
+        <Button
+          data-testid="article-toggle-featured"
+          type="button"
+          onClick={() => setOnlyFeatured(!onlyFeatured)}
+          className={`text-xs font-mono uppercase h-9 px-3.5 rounded-none flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+            onlyFeatured
+              ? 'bg-[#D2A446] hover:bg-[#B88E3A] text-[#1B275E] font-bold border-[#D2A446]'
+              : 'bg-white text-[#1B275E] border border-[#CBD5E1] hover:bg-[#F8FAFC]'
+          }`}
+        >
+          <Sparkles className="w-3.5 h-3.5" />
+          {onlyFeatured ? 'Solo Destacados (ON)' : 'Solo Destacados (OFF)'}
+        </Button>
       </div>
 
       {/* Table / List */}
       <div className="bg-white border border-[#CBD5E1] shadow-xs overflow-x-auto">
         {isLoading ? (
-          <div
-            data-testid="article-loading-state"
-            className="p-12 flex flex-col items-center justify-center text-center text-[#64748B]"
-          >
+          <div className="p-12 flex flex-col items-center justify-center text-center text-[#64748B]">
             <Loader2 className="w-6 h-6 animate-spin text-[#D2A446] mb-2" />
             <span className="text-xs font-mono">Cargando catálogo de artículos...</span>
           </div>
-        ) : articles.length === 0 ? (
-          <div
-            data-testid="article-empty-state"
-            className="p-12 text-center text-[#64748B]"
-          >
-            <p className="text-sm font-serif font-bold text-[#1B275E]">
-              No se encontraron artículos
-            </p>
+        ) : processedArticles.length === 0 ? (
+          <div className="p-12 text-center text-[#64748B]">
+            <p className="text-sm font-serif font-bold text-[#1B275E]">No se encontraron artículos</p>
             <p className="text-xs mt-1">
-              {search || selectedMagazineId
+              {search || selectedMagazineId || onlyFeatured
                 ? 'Intenta con otros filtros de búsqueda.'
                 : 'Crea el primer artículo pulsando "Nuevo Artículo".'}
             </p>
@@ -426,20 +449,32 @@ export function ArticleManagementSection() {
           <table data-testid="articles-table" className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-[#0E152E] text-white font-mono uppercase tracking-wider text-[10px] border-b border-[#23356E]">
-                <th className="py-3 px-4">Artículo</th>
-                <th className="py-3 px-4">Publicación & Edición</th>
+                <th
+                  onClick={() => handleSort('title')}
+                  className="py-3 px-4 cursor-pointer hover:bg-[#152042] transition-colors"
+                >
+                  <div className="flex items-center gap-1.5">
+                    <span>Artículo (Título)</span>
+                    <ArrowUpDown className="w-3 h-3 text-[#D2A446]" />
+                  </div>
+                </th>
+                <th
+                  onClick={() => handleSort('magazineIssue')}
+                  className="py-3 px-4 cursor-pointer hover:bg-[#152042] transition-colors"
+                >
+                  <div className="flex items-center gap-1.5">
+                    <span>Publicación & Edición</span>
+                    <ArrowUpDown className="w-3 h-3 text-[#D2A446]" />
+                  </div>
+                </th>
                 <th className="py-3 px-4">Sinopsis</th>
                 <th className="py-3 px-4">Páginas</th>
                 <th className="py-3 px-4 text-right">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2E8F0]">
-              {articles.map((art) => (
-                <tr
-                  key={art.id}
-                  data-testid={`article-row-${art.id}`}
-                  className="hover:bg-[#F8FAFC] transition-colors"
-                >
+              {processedArticles.map((art) => (
+                <tr key={art.id} data-testid={`article-row-${art.id}`} className="hover:bg-[#F8FAFC] transition-colors">
                   <td className="py-3 px-4">
                     <div className="flex flex-col">
                       <div className="flex items-center gap-2">
@@ -447,10 +482,7 @@ export function ArticleManagementSection() {
                           {art.title}
                         </span>
                         {art.featured && (
-                          <Badge
-                            data-testid={`article-featured-badge-${art.id}`}
-                            className="bg-[#D2A446]/20 text-[#9E731B] border border-[#D2A446]/40 text-[9px] font-mono px-1.5 py-0 rounded-none flex items-center gap-1"
-                          >
+                          <Badge className="bg-[#D2A446]/20 text-[#9E731B] border border-[#D2A446]/40 text-[9px] font-mono px-1.5 py-0 rounded-none flex items-center gap-1">
                             <Sparkles className="w-2.5 h-2.5" /> Destacado
                           </Badge>
                         )}
@@ -461,9 +493,26 @@ export function ArticleManagementSection() {
                         </span>
                       )}
                       {art.author && (
-                        <span className="text-[10px] font-mono text-[#94A3B8] mt-1">
+                        <span className="text-[10px] font-mono text-[#94A3B8] mt-0.5">
                           Por {art.author}
                         </span>
+                      )}
+                      {/* Show tags under article */}
+                      {art.tags && (
+                        <div className="flex flex-wrap gap-1 mt-1.5">
+                          {art.tags
+                            .split(',')
+                            .map((t) => t.trim())
+                            .filter(Boolean)
+                            .map((tag, idx) => (
+                              <span
+                                key={idx}
+                                className="bg-[#2A3E92]/10 text-[#2A3E92] border border-[#2A3E92]/20 text-[9px] font-mono px-1.5 py-0.5"
+                              >
+                                #{tag}
+                              </span>
+                            ))}
+                        </div>
                       )}
                     </div>
                   </td>
@@ -476,11 +525,6 @@ export function ArticleManagementSection() {
                   </td>
                   <td className="py-3 px-4 max-w-xs">
                     <p className="text-xs text-[#475569] line-clamp-2">{art.synopsis}</p>
-                    {art.tags && (
-                      <span className="text-[10px] font-mono text-[#94A3B8] block mt-1">
-                        {art.tags}
-                      </span>
-                    )}
                   </td>
                   <td className="py-3 px-4 font-mono text-[11px] text-[#475569]">
                     págs. {art.startPage}–{art.endPage}
@@ -488,7 +532,6 @@ export function ArticleManagementSection() {
                   <td className="py-3 px-4 text-right">
                     <div className="flex items-center justify-end gap-1">
                       <Button
-                        data-testid={`article-edit-btn-${art.id}`}
                         variant="ghost"
                         size="sm"
                         onClick={() => handleOpenEdit(art)}
@@ -498,7 +541,6 @@ export function ArticleManagementSection() {
                         <Edit2 className="w-3.5 h-3.5" />
                       </Button>
                       <Button
-                        data-testid={`article-delete-btn-${art.id}`}
                         variant="ghost"
                         size="sm"
                         onClick={() => setDeletingArticle(art)}
@@ -518,29 +560,18 @@ export function ArticleManagementSection() {
 
       {/* Modal Dialog: Create / Edit Article */}
       {isModalOpen && (
-        <div
-          data-testid="article-form-modal"
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
-        >
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white border border-[#23356E] w-full max-w-2xl shadow-2xl p-6 relative max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-4 border-b border-[#E2E8F0] mb-4">
-              <div className="flex items-center gap-2">
-                <FileText className="w-4 h-4 text-[#D2A446]" />
-                <h3 className="font-serif font-bold text-base text-[#1B275E]">
-                  {editingArticle ? 'Editar Artículo' : 'Nuevo Artículo'}
-                </h3>
-              </div>
-              <button
-                data-testid="article-modal-close-btn"
-                onClick={() => setIsModalOpen(false)}
-                className="text-[#64748B] hover:text-[#1B275E] cursor-pointer"
-              >
+              <h3 className="font-serif font-bold text-base text-[#1B275E]">
+                {editingArticle ? 'Editar Artículo' : 'Nuevo Artículo'}
+              </h3>
+              <button onClick={() => setIsModalOpen(false)} className="cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <form onSubmit={handleSubmitForm} className="space-y-4">
-              {/* Publication Selector */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-mono uppercase text-[#334155] mb-1 font-semibold">
@@ -562,9 +593,6 @@ export function ArticleManagementSection() {
                       </option>
                     ))}
                   </select>
-                  {formErrors.magazineId && (
-                    <p className="text-[11px] text-rose-600 mt-1">{formErrors.magazineId}</p>
-                  )}
                 </div>
 
                 <div>
@@ -587,13 +615,9 @@ export function ArticleManagementSection() {
                       </option>
                     ))}
                   </select>
-                  {formErrors.issueId && (
-                    <p className="text-[11px] text-rose-600 mt-1">{formErrors.issueId}</p>
-                  )}
                 </div>
               </div>
 
-              {/* Title & Subtitle */}
               <div>
                 <label className="block text-xs font-mono uppercase text-[#334155] mb-1 font-semibold">
                   Título del Artículo *
@@ -602,14 +626,12 @@ export function ArticleManagementSection() {
                   data-testid="article-form-title"
                   type="text"
                   required
-                  placeholder="ej. En Busca de los Jardines Perdidos de Babilonia"
+                  placeholder="ej. En Busca de los Jardines..."
                   value={formData.title}
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                   className="text-xs rounded-none"
                 />
-                {formErrors.title && (
-                  <p className="text-[11px] text-rose-600 mt-1">{formErrors.title}</p>
-                )}
+                {formErrors.title && <p className="text-[11px] text-rose-600 mt-1">{formErrors.title}</p>}
               </div>
 
               <div>
@@ -617,23 +639,20 @@ export function ArticleManagementSection() {
                   Subtítulo / Bajada
                 </label>
                 <Input
-                  data-testid="article-form-subtitle"
                   type="text"
-                  placeholder="ej. Nuevas excavaciones a orillas del río Éufrates"
+                  placeholder="ej. Nuevas excavaciones..."
                   value={formData.subtitle || ''}
                   onChange={(e) => setFormData({ ...formData, subtitle: e.target.value })}
                   className="text-xs rounded-none"
                 />
               </div>
 
-              {/* Authorship & Pages */}
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-mono uppercase text-[#334155] mb-1">
                     Autor / Redactor
                   </label>
                   <Input
-                    data-testid="article-form-author"
                     type="text"
                     placeholder="ej. Paul Theroux"
                     value={formData.author || ''}
@@ -646,7 +665,6 @@ export function ArticleManagementSection() {
                     Pág. Inicio *
                   </label>
                   <Input
-                    data-testid="article-form-start-page"
                     type="number"
                     min={1}
                     required
@@ -654,16 +672,12 @@ export function ArticleManagementSection() {
                     onChange={(e) => setFormData({ ...formData, startPage: Number(e.target.value) })}
                     className="text-xs font-mono rounded-none"
                   />
-                  {formErrors.startPage && (
-                    <p className="text-[11px] text-rose-600 mt-1">{formErrors.startPage}</p>
-                  )}
                 </div>
                 <div>
                   <label className="block text-xs font-mono uppercase text-[#334155] mb-1">
                     Pág. Fin *
                   </label>
                   <Input
-                    data-testid="article-form-end-page"
                     type="number"
                     min={1}
                     required
@@ -671,40 +685,30 @@ export function ArticleManagementSection() {
                     onChange={(e) => setFormData({ ...formData, endPage: Number(e.target.value) })}
                     className="text-xs font-mono rounded-none"
                   />
-                  {formErrors.endPage && (
-                    <p className="text-[11px] text-rose-600 mt-1">{formErrors.endPage}</p>
-                  )}
                 </div>
               </div>
 
-              {/* Synopsis */}
               <div>
                 <label className="block text-xs font-mono uppercase text-[#334155] mb-1 font-semibold">
                   Sinopsis / Resumen *
                 </label>
                 <textarea
-                  data-testid="article-form-synopsis"
                   required
                   rows={3}
-                  placeholder="Resumen del reportaje, descubrimientos, rutas o cronología documental..."
+                  placeholder="Resumen del reportaje..."
                   value={formData.synopsis}
                   onChange={(e) => setFormData({ ...formData, synopsis: e.target.value })}
-                  className="w-full text-xs p-2 border border-[#CBD5E1] rounded-none focus:outline-hidden focus:border-[#1B275E] text-[#1B275E]"
+                  className="w-full text-xs p-2 border border-[#CBD5E1] rounded-none text-[#1B275E]"
                 />
-                {formErrors.synopsis && (
-                  <p className="text-[11px] text-rose-600 mt-1">{formErrors.synopsis}</p>
-                )}
               </div>
 
-              {/* Tags & Featured */}
               <div className="relative">
                 <label className="block text-xs font-mono uppercase text-[#334155] mb-1">
-                  Etiquetas / Tags (escribe para buscar existentes o añadir nuevas)
+                  Etiquetas / Tags
                 </label>
                 <Input
-                  data-testid="article-form-tags"
                   type="text"
-                  placeholder="ej. expedición, historia, arqueología"
+                  placeholder="ej. expedición, historia"
                   value={tagInput}
                   onChange={(e) => {
                     setTagInput(e.target.value);
@@ -712,48 +716,13 @@ export function ArticleManagementSection() {
                     setFormData({ ...formData, tags: e.target.value });
                   }}
                   onFocus={() => setShowTagSuggestions(true)}
-                  onBlur={() => {
-                    setTimeout(() => setShowTagSuggestions(false), 200);
-                  }}
+                  onBlur={() => setTimeout(() => setShowTagSuggestions(false), 200)}
                   className="text-xs rounded-none"
                 />
-                {formData.tags && (
-                  <div className="flex flex-wrap gap-1.5 mt-2">
-                    {formData.tags
-                      .split(',')
-                      .map((t) => t.trim())
-                      .filter(Boolean)
-                      .map((t, idx) => (
-                        <span
-                          key={idx}
-                          className="bg-[#1B275E]/10 text-[#1B275E] text-[10px] font-mono px-2 py-0.5 flex items-center gap-1 border border-[#1B275E]/20"
-                        >
-                          {t}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const updated = formData.tags
-                                ? formData.tags
-                                    .split(',')
-                                    .map((s) => s.trim())
-                                    .filter((s) => s.toLowerCase() !== t.toLowerCase())
-                                    .join(', ')
-                                : '';
-                              setFormData({ ...formData, tags: updated });
-                              setTagInput(updated);
-                            }}
-                            className="hover:text-rose-600 ml-0.5 cursor-pointer"
-                          >
-                            ×
-                          </button>
-                        </span>
-                      ))}
-                  </div>
-                )}
                 {showTagSuggestions && filteredTagSuggestions.length > 0 && (
                   <div className="absolute z-30 left-0 right-0 mt-1 bg-white border border-[#CBD5E1] shadow-xl max-h-44 overflow-y-auto">
                     <div className="p-1.5 text-[10px] font-mono text-[#64748B] border-b border-[#E2E8F0] bg-[#F8FAFC]">
-                      Etiquetas existentes (haz clic para usar):
+                      Etiquetas existentes:
                     </div>
                     {filteredTagSuggestions.map((tag) => (
                       <button
@@ -763,12 +732,9 @@ export function ArticleManagementSection() {
                           e.preventDefault();
                           handleSelectTagSuggestion(tag);
                         }}
-                        className="w-full text-left px-3 py-2 text-xs text-[#1B275E] hover:bg-[#E2E8F0] font-mono cursor-pointer flex items-center justify-between transition-colors"
+                        className="w-full text-left px-3 py-2 text-xs text-[#1B275E] hover:bg-[#E2E8F0] font-mono cursor-pointer"
                       >
-                        <span className="font-medium">{tag}</span>
-                        <span className="text-[10px] text-[#9E731B] bg-[#D2A446]/10 px-1.5 py-0.5">
-                          Existente
-                        </span>
+                        {tag}
                       </button>
                     ))}
                   </div>
@@ -777,25 +743,19 @@ export function ArticleManagementSection() {
 
               <div className="flex items-center gap-2 pt-2">
                 <input
-                  data-testid="article-form-featured"
                   type="checkbox"
                   id="featured-checkbox"
                   checked={formData.featured}
                   onChange={(e) => setFormData({ ...formData, featured: e.target.checked })}
-                  className="rounded-none border-[#CBD5E1] text-[#D2A446] focus:ring-0 w-4 h-4 cursor-pointer"
+                  className="w-4 h-4 cursor-pointer"
                 />
-                <label
-                  htmlFor="featured-checkbox"
-                  className="text-xs text-[#1B275E] font-medium cursor-pointer"
-                >
-                  Marcar como artículo destacado (se muestra prioritario en portada)
+                <label htmlFor="featured-checkbox" className="text-xs text-[#1B275E] font-medium cursor-pointer">
+                  Marcar como artículo destacado
                 </label>
               </div>
 
-              {/* Form Buttons */}
               <div className="flex items-center justify-end gap-2 pt-4 border-t border-[#E2E8F0]">
                 <Button
-                  data-testid="article-cancel-btn"
                   type="button"
                   variant="outline"
                   onClick={() => setIsModalOpen(false)}
@@ -805,7 +765,6 @@ export function ArticleManagementSection() {
                   Cancelar
                 </Button>
                 <Button
-                  data-testid="article-submit-btn"
                   type="submit"
                   disabled={isPending}
                   className="bg-[#1B275E] hover:bg-[#2A3E92] text-white text-xs font-mono uppercase rounded-none h-9 px-4 flex items-center gap-2 cursor-pointer"
@@ -819,34 +778,21 @@ export function ArticleManagementSection() {
         </div>
       )}
 
-      {/* Delete Confirmation Dialog */}
+      {/* Delete Confirmation */}
       {deletingArticle && (
-        <div
-          data-testid="article-delete-dialog"
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
-        >
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white border border-rose-300 w-full max-w-md shadow-2xl p-6">
             <div className="flex items-start gap-3 mb-4">
-              <div className="w-9 h-9 bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
-                <AlertTriangle className="w-5 h-5" />
-              </div>
+              <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0" />
               <div>
-                <h3 className="font-serif font-bold text-base text-[#1B275E]">
-                  Eliminar Artículo
-                </h3>
+                <h3 className="font-serif font-bold text-base text-[#1B275E]">Eliminar Artículo</h3>
                 <p className="text-xs text-[#64748B] mt-1">
-                  ¿Estás seguro de que deseas eliminar permanentemente{' '}
-                  <span className="font-semibold text-[#1B275E]">
-                    &quot;{deletingArticle.title}&quot;
-                  </span>
-                  ? Esta acción no se puede deshacer.
+                  ¿Estás seguro de eliminar <span className="font-semibold">&quot;{deletingArticle.title}&quot;</span>?
                 </p>
               </div>
             </div>
-
             <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
               <Button
-                data-testid="article-cancel-delete-btn"
                 variant="outline"
                 size="sm"
                 onClick={() => setDeletingArticle(null)}
@@ -856,7 +802,6 @@ export function ArticleManagementSection() {
                 Cancelar
               </Button>
               <Button
-                data-testid="article-confirm-delete-btn"
                 variant="destructive"
                 size="sm"
                 onClick={handleConfirmDelete}

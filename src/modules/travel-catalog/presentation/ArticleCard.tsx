@@ -8,12 +8,12 @@ import { ArticleDTO } from '../domain/Article.ts';
 interface ArticleCardProps {
   article: ArticleDTO;
   onSelect: (article: ArticleDTO) => void;
+  onTagClick?: (tag: string) => void;
 }
 
-export const ArticleCard: React.FC<ArticleCardProps> = ({ article, onSelect }) => {
+export const ArticleCard: React.FC<ArticleCardProps> = ({ article, onSelect, onTagClick }) => {
   const [imageFailed, setImageFailed] = useState(false);
 
-  // Fallback visual initials based on magazine
   const magazineInitials = article.magazine.name
     .split(' ')
     .map((w) => w[0])
@@ -27,7 +27,6 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({ article, onSelect }) =
       onClick={() => onSelect(article)}
       className="group relative flex flex-col justify-between bg-white border-2 border-[#DCE2EE] rounded-xl overflow-hidden hover:border-[#2A3E92] hover:shadow-lg transition-all duration-200 cursor-pointer text-left"
     >
-      {/* Visual Header / Cover Image Slot with Strict Fallback */}
       <div className="relative w-full h-48 bg-[#1B275E] overflow-hidden border-b border-[#DCE2EE]">
         {displayCover && !imageFailed ? (
           <Image
@@ -50,10 +49,8 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({ article, onSelect }) =
           </div>
         )}
 
-        {/* Editorial Scrim Overlay for Contrast */}
         <div className="absolute inset-0 bg-gradient-to-t from-[#141E46]/90 via-[#1B275E]/30 to-transparent pointer-events-none" />
 
-        {/* Magazine Issue & Page Tag on Visual */}
         <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-white text-xs">
           <div className="flex items-center gap-1.5 font-bold drop-shadow-xs bg-[#2A3E92]/90 px-2 py-0.5 rounded border border-white/20">
             <BookOpen className="w-3.5 h-3.5 text-[#FFC72C]" />
@@ -66,10 +63,8 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({ article, onSelect }) =
         </div>
       </div>
 
-      {/* Card Content Body */}
       <div className="p-5 flex-1 flex flex-col justify-between">
         <div>
-          {/* Metadata Discipline: Clean unboxed text with typographic separators */}
           <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 font-mono uppercase tracking-wider mb-2.5">
             <span className="font-bold text-[#2A3E92]">{article.magazine.name}</span>
             <span aria-hidden="true">·</span>
@@ -78,40 +73,58 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({ article, onSelect }) =
             <span>Nº {article.magazine.issueNumber}</span>
           </div>
 
-          {/* Article Title */}
           <h3 className="text-lg font-serif font-bold text-[#1B275E] group-hover:text-[#2A3E92] transition-colors line-clamp-2 leading-snug">
             {article.title}
           </h3>
 
-          {/* Subtitle if available */}
           {article.subtitle && (
             <p className="text-xs text-slate-500 italic mt-1 line-clamp-1">
               {article.subtitle}
             </p>
           )}
 
-          {/* Synopsis */}
           <p className="text-sm text-[#475569] mt-3 line-clamp-3 leading-relaxed">
             {article.synopsis}
           </p>
         </div>
 
-        {/* Card Footer: Authorship & Action affordance */}
-        <div className="pt-4 mt-4 border-t border-[#DCE2EE] flex items-center justify-between text-xs text-slate-500">
-          <div className="truncate max-w-[200px]">
-            {article.author ? (
-              <span className="flex items-center gap-1.5 truncate text-[#1B275E]">
-                <User className="w-3.5 h-3.5 text-[#2A3E92] shrink-0" />
-                <span className="truncate font-semibold">{article.author}</span>
-              </span>
-            ) : (
-              <span className="text-slate-400">Redacción editorial</span>
-            )}
-          </div>
+        <div>
+          {/* Tags line above footer (Item 8) */}
+          {article.tags && article.tags.length > 0 && (
+            <div className="mt-4 pt-3 border-t border-[#DCE2EE]/80 flex flex-wrap gap-1.5">
+              {article.tags.map((tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onTagClick?.(tag);
+                  }}
+                  className="text-[10px] font-mono bg-[#EEF2FF] text-[#2A3E92] hover:bg-[#2A3E92] hover:text-white px-2 py-0.5 rounded border border-[#CCD5EE] transition-colors cursor-pointer"
+                >
+                  #{tag}
+                </button>
+              ))}
+            </div>
+          )}
 
-          <div className="flex items-center gap-1 text-[#2A3E92] font-semibold group-hover:underline">
-            <span>Ficha</span>
-            <ArrowUpRight className="w-3.5 h-3.5" />
+          {/* Footer: Authorship & Action affordance */}
+          <div className="pt-4 mt-3 border-t border-[#DCE2EE] flex items-center justify-between text-xs text-slate-500">
+            <div className="truncate max-w-[200px]">
+              {article.author ? (
+                <span className="flex items-center gap-1.5 truncate text-[#1B275E]">
+                  <User className="w-3.5 h-3.5 text-[#2A3E92] shrink-0" />
+                  <span className="truncate font-semibold">{article.author}</span>
+                </span>
+              ) : (
+                <span className="text-slate-400">Redacción editorial</span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1 text-[#2A3E92] font-semibold group-hover:underline">
+              <span>Ficha</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </div>
           </div>
         </div>
       </div>

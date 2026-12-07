@@ -1,6 +1,6 @@
 import { and, count, desc, eq, ilike, or } from 'drizzle-orm';
 import { db } from '@/src/db/index';
-import { articles, magazineIssues, magazines, tags } from '@/src/db/schema';
+import { articles, magazineIssues, magazines, tags, themes } from '@/src/db/schema';
 import {
   MagazineAdminDTO,
   MagazineInput,
@@ -14,9 +14,108 @@ import {
   ArticleInput,
   MagazineIssueOptionDTO,
 } from '../domain/ArticleAdminEntity';
+import {
+  ThemeAdminDTO,
+  ThemeInput,
+} from '../domain/ThemeAdminEntity';
 import { IAdminManagementRepository } from './IAdminManagementRepository';
 
 export class PostgresAdminManagementRepository implements IAdminManagementRepository {
+  // ===================== THEMES =====================
+
+  async listThemes(search?: string): Promise<ThemeAdminDTO[]> {
+    const conditions = [];
+    if (search && search.trim()) {
+      const pattern = `%${search.trim()}%`;
+      conditions.push(ilike(themes.name, pattern));
+    }
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
+    const rows = await db
+      .select()
+      .from(themes)
+      .where(whereClause)
+      .orderBy(themes.name);
+
+    const magCounts = await db
+      .select({
+        themeId: magazines.themeId,
+        count: count(magazines.id),
+      })
+      .from(magazines)
+      .groupBy(magazines.themeId);
+
+    const countMap = new Map(magCounts.map((r) => [r.themeId, Number(r.count)]));
+
+    return rows.map((t) => ({
+      id: t.id,
+      name: t.name,
+      icon: t.icon,
+      createdAt: t.createdAt ? t.createdAt.toISOString() : null,
+      magazinesCount: countMap.get(t.id) || 0,
+    }));
+  }
+
+  async getThemeById(id: number): Promise<ThemeAdminDTO | null> {
+    const rows = await db.select().from(themes).where(eq(themes.id, id)).limit(1);
+    if (rows.length === 0) return null;
+    const t = rows[0];
+    return {
+      id: t.id,
+      name: t.name,
+      icon: t.icon,
+      createdAt: t.createdAt ? t.createdAt.toISOString() : null,
+    };
+  }
+
+  async createTheme(input: ThemeInput): Promise<ThemeAdminDTO> {
+    const [inserted] = await db
+      .insert(themes)
+      .values({
+        name: input.name.trim(),
+        icon: input.icon.trim(),
+      })
+      .returning();
+
+    return {
+      id: inserted.id,
+      name: inserted.name,
+      icon: inserted.icon,
+      createdAt: inserted.createdAt ? inserted.createdAt.toISOString() : null,
+      magazinesCount: 0,
+    };
+  }
+
+  async updateTheme(id: number, input: ThemeInput): Promise<ThemeAdminDTO> {
+    const [updated] = await db
+      .update(themes)
+      .set({
+        name: input.name.trim(),
+        icon: input.icon.trim(),
+      })
+      .where(eq(themes.id, id))
+      .returning();
+
+    if (!updated) {
+      throw new Error(`Theme with ID ${id} not found.`);
+    }
+
+    return {
+      id: updated.id,
+      name: updated.name,
+      icon: updated.icon,
+      createdAt: updated.createdAt ? updated.createdAt.toISOString() : null,
+    };
+  }
+
+  async deleteTheme(id: number): Promise<boolean> {
+    const deleted = await db
+      .delete(themes)
+      .where(eq(themes.id, id))
+      .returning({ id: themes.id });
+    return deleted.length > 0;
+  }
+
   // ===================== MAGAZINES =====================
 
   async listMagazines(search?: string): Promise<MagazineAdminDTO[]> {
@@ -27,7 +126,8 @@ export class PostgresAdminManagementRepository implements IAdminManagementReposi
         or(
           ilike(magazines.name, pattern),
           ilike(magazines.publisher, pattern),
-          ilike(magazines.country, pattern)
+          ilike(magazines.country, pattern),
+          ilike(themes.name, pattern)
         )
       );
     }
@@ -36,13 +136,11 @@ export class PostgresAdminManagementRepository implements IAdminManagementReposi
 
     const rows = await db
       .select({
-        id: magazines.id,
-        name: magazines.name,
-        publisher: magazines.publisher,
-        country: magazines.country,
-        createdAt: magazines.createdAt,
+        magazine: magazines,
+        theme: themes,
       })
       .from(magazines)
+      .innerJoin(themes, eq(magazines.themeId, themes.id))
       .where(whereClause)
       .orderBy(magazines.name);
 
@@ -66,33 +164,43 @@ export class PostgresAdminManagementRepository implements IAdminManagementReposi
     const issueMap = new Map(issueCounts.map((r) => [r.magazineId, Number(r.count)]));
     const articleMap = new Map(articleCounts.map((r) => [r.magazineId, Number(r.count)]));
 
-    return rows.map((r) => ({
-      id: r.id,
-      name: r.name,
-      publisher: r.publisher,
-      country: r.country,
-      createdAt: r.createdAt ? r.createdAt.toISOString() : null,
-      issuesCount: issueMap.get(r.id) || 0,
-      articlesCount: articleMap.get(r.id) || 0,
+    return rows.map(({ magazine, theme }) => ({
+      id: magazine.id,
+      name: magazine.name,
+      publisher: magazine.publisher,
+      country: magazine.country,
+      themeId: magazine.themeId,
+      themeName: theme.name,
+      themeIcon: theme.icon,
+      createdAt: magazine.createdAt ? magazine.createdAt.toISOString() : null,
+      issuesCount: issueMap.get(magazine.id) || 0,
+      articlesCount: articleMap.get(magazine.id) || 0,
     }));
   }
 
   async getMagazineById(id: number): Promise<MagazineAdminDTO | null> {
     const rows = await db
-      .select()
+      .select({
+        magazine: magazines,
+        theme: themes,
+      })
       .from(magazines)
+      .innerJoin(themes, eq(magazines.themeId, themes.id))
       .where(eq(magazines.id, id))
       .limit(1);
 
     if (rows.length === 0) return null;
-    const r = rows[0];
+    const { magazine, theme } = rows[0];
 
     return {
-      id: r.id,
-      name: r.name,
-      publisher: r.publisher,
-      country: r.country,
-      createdAt: r.createdAt ? r.createdAt.toISOString() : null,
+      id: magazine.id,
+      name: magazine.name,
+      publisher: magazine.publisher,
+      country: magazine.country,
+      themeId: magazine.themeId,
+      themeName: theme.name,
+      themeIcon: theme.icon,
+      createdAt: magazine.createdAt ? magazine.createdAt.toISOString() : null,
     };
   }
 
@@ -103,18 +211,15 @@ export class PostgresAdminManagementRepository implements IAdminManagementReposi
         name: input.name.trim(),
         publisher: input.publisher?.trim() || null,
         country: input.country?.trim() || null,
+        themeId: input.themeId,
       })
       .returning();
 
-    return {
-      id: inserted.id,
-      name: inserted.name,
-      publisher: inserted.publisher,
-      country: inserted.country,
-      createdAt: inserted.createdAt ? inserted.createdAt.toISOString() : null,
-      issuesCount: 0,
-      articlesCount: 0,
-    };
+    const detail = await this.getMagazineById(inserted.id);
+    if (!detail) {
+      throw new Error('Failed to retrieve newly created magazine.');
+    }
+    return detail;
   }
 
   async updateMagazine(id: number, input: MagazineInput): Promise<MagazineAdminDTO> {
@@ -124,6 +229,7 @@ export class PostgresAdminManagementRepository implements IAdminManagementReposi
         name: input.name.trim(),
         publisher: input.publisher?.trim() || null,
         country: input.country?.trim() || null,
+        themeId: input.themeId,
       })
       .where(eq(magazines.id, id))
       .returning();
@@ -132,13 +238,11 @@ export class PostgresAdminManagementRepository implements IAdminManagementReposi
       throw new Error(`Magazine with ID ${id} not found.`);
     }
 
-    return {
-      id: updated.id,
-      name: updated.name,
-      publisher: updated.publisher,
-      country: updated.country,
-      createdAt: updated.createdAt ? updated.createdAt.toISOString() : null,
-    };
+    const detail = await this.getMagazineById(updated.id);
+    if (!detail) {
+      throw new Error('Failed to retrieve updated magazine.');
+    }
+    return detail;
   }
 
   async deleteMagazine(id: number): Promise<boolean> {
@@ -181,7 +285,7 @@ export class PostgresAdminManagementRepository implements IAdminManagementReposi
       .from(magazineIssues)
       .innerJoin(magazines, eq(magazineIssues.magazineId, magazines.id))
       .where(whereClause)
-      .orderBy(desc(magazineIssues.year), desc(magazineIssues.id));
+      .orderBy(magazines.name, magazineIssues.issueNumber);
 
     const articleCounts = await db
       .select({
@@ -328,7 +432,7 @@ export class PostgresAdminManagementRepository implements IAdminManagementReposi
       .innerJoin(magazines, eq(articles.magazineId, magazines.id))
       .innerJoin(magazineIssues, eq(articles.issueId, magazineIssues.id))
       .where(whereClause)
-      .orderBy(desc(articles.id));
+      .orderBy(articles.title);
 
     return rows.map(({ article, magazine, issue }) => ({
       id: article.id,
@@ -396,7 +500,7 @@ export class PostgresAdminManagementRepository implements IAdminManagementReposi
           .values({ name })
           .onConflictDoNothing();
       } catch (err) {
-        // ignore duplicate key or handle gracefully
+        // ignore duplicate key
       }
     }
   }
@@ -499,5 +603,24 @@ export class PostgresAdminManagementRepository implements IAdminManagementReposi
   async listTags(): Promise<string[]> {
     const rows = await db.select({ name: tags.name }).from(tags).orderBy(tags.name);
     return rows.map((r) => r.name);
+  }
+
+  async listTagCounts(): Promise<{ tag: string; count: number }[]> {
+    const allArticles = await db.select({ tags: articles.tags }).from(articles);
+    const counts = new Map<string, number>();
+
+    for (const art of allArticles) {
+      if (art.tags) {
+        const tagList = art.tags.split(',').map((t) => t.trim()).filter(Boolean);
+        for (const t of tagList) {
+          const current = counts.get(t) || 0;
+          counts.set(t, current + 1);
+        }
+      }
+    }
+
+    const result = Array.from(counts.entries()).map(([tag, count]) => ({ tag, count }));
+    result.sort((a, b) => a.tag.localeCompare(b.tag));
+    return result;
   }
 }

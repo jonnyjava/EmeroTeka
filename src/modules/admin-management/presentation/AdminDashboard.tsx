@@ -1,20 +1,22 @@
 'use client';
 
 import React, { useState } from 'react';
-import { BookOpen, BookMarked, FileText, LogOut, ShieldCheck, UserCheck } from 'lucide-react';
+import { BookOpen, BookMarked, FileText, LogOut, ShieldCheck, UserCheck, Compass, Tag } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { AdminUser } from '@/src/modules/admin-auth/domain/AdminUser';
 import { MagazineManagementSection } from './MagazineManagementSection';
 import { MagazineIssueManagementSection } from './MagazineIssueManagementSection';
 import { ArticleManagementSection } from './ArticleManagementSection';
+import { ThemeManagementSection } from './ThemeManagementSection';
+import { TagManagementSection } from './TagManagementSection';
 
 export interface AdminDashboardProps {
   user: AdminUser;
   onSignOut: () => void;
 }
 
-export type AdminTab = 'magazines' | 'issues' | 'articles';
+export type AdminTab = 'magazines' | 'issues' | 'articles' | 'themes' | 'tags';
 
 export function AdminDashboard({ user, onSignOut }: AdminDashboardProps) {
   const [activeTab, setActiveTab] = useState<AdminTab>('magazines');
@@ -84,40 +86,66 @@ export function AdminDashboard({ user, onSignOut }: AdminDashboardProps) {
           <button
             data-testid="admin-tab-magazines"
             onClick={() => setActiveTab('magazines')}
-            className={`flex items-center gap-2 px-5 py-3 text-xs font-mono uppercase tracking-wider border-b-2 font-bold cursor-pointer transition-colors shrink-0 ${
+            className={`flex items-center gap-2 px-4 py-3 text-xs font-mono uppercase tracking-wider border-b-2 font-bold cursor-pointer transition-colors shrink-0 ${
               activeTab === 'magazines'
                 ? 'border-[#1B275E] text-[#1B275E] bg-white'
                 : 'border-transparent text-[#64748B] hover:text-[#1B275E] hover:bg-[#F1F5F9]'
             }`}
           >
             <BookOpen className="w-4 h-4 text-[#D2A446]" />
-            <span>Revistas (Magazines)</span>
+            <span>Revistas</span>
           </button>
 
           <button
             data-testid="admin-tab-issues"
             onClick={() => setActiveTab('issues')}
-            className={`flex items-center gap-2 px-5 py-3 text-xs font-mono uppercase tracking-wider border-b-2 font-bold cursor-pointer transition-colors shrink-0 ${
+            className={`flex items-center gap-2 px-4 py-3 text-xs font-mono uppercase tracking-wider border-b-2 font-bold cursor-pointer transition-colors shrink-0 ${
               activeTab === 'issues'
                 ? 'border-[#1B275E] text-[#1B275E] bg-white'
                 : 'border-transparent text-[#64748B] hover:text-[#1B275E] hover:bg-[#F1F5F9]'
             }`}
           >
             <BookMarked className="w-4 h-4 text-[#D2A446]" />
-            <span>Ediciones (Issues)</span>
+            <span>Ediciones</span>
           </button>
 
           <button
             data-testid="admin-tab-articles"
             onClick={() => setActiveTab('articles')}
-            className={`flex items-center gap-2 px-5 py-3 text-xs font-mono uppercase tracking-wider border-b-2 font-bold cursor-pointer transition-colors shrink-0 ${
+            className={`flex items-center gap-2 px-4 py-3 text-xs font-mono uppercase tracking-wider border-b-2 font-bold cursor-pointer transition-colors shrink-0 ${
               activeTab === 'articles'
                 ? 'border-[#1B275E] text-[#1B275E] bg-white'
                 : 'border-transparent text-[#64748B] hover:text-[#1B275E] hover:bg-[#F1F5F9]'
             }`}
           >
             <FileText className="w-4 h-4 text-[#D2A446]" />
-            <span>Artículos (Articles)</span>
+            <span>Artículos</span>
+          </button>
+
+          <button
+            data-testid="admin-tab-themes"
+            onClick={() => setActiveTab('themes')}
+            className={`flex items-center gap-2 px-4 py-3 text-xs font-mono uppercase tracking-wider border-b-2 font-bold cursor-pointer transition-colors shrink-0 ${
+              activeTab === 'themes'
+                ? 'border-[#1B275E] text-[#1B275E] bg-white'
+                : 'border-transparent text-[#64748B] hover:text-[#1B275E] hover:bg-[#F1F5F9]'
+            }`}
+          >
+            <Compass className="w-4 h-4 text-[#D2A446]" />
+            <span>Temas (Themes)</span>
+          </button>
+
+          <button
+            data-testid="admin-tab-tags"
+            onClick={() => setActiveTab('tags')}
+            className={`flex items-center gap-2 px-4 py-3 text-xs font-mono uppercase tracking-wider border-b-2 font-bold cursor-pointer transition-colors shrink-0 ${
+              activeTab === 'tags'
+                ? 'border-[#1B275E] text-[#1B275E] bg-white'
+                : 'border-transparent text-[#64748B] hover:text-[#1B275E] hover:bg-[#F1F5F9]'
+            }`}
+          >
+            <Tag className="w-4 h-4 text-[#D2A446]" />
+            <span>Etiquetas (Tags)</span>
           </button>
         </div>
 
@@ -126,6 +154,8 @@ export function AdminDashboard({ user, onSignOut }: AdminDashboardProps) {
           {activeTab === 'magazines' && <MagazineManagementSection />}
           {activeTab === 'issues' && <MagazineIssueManagementSection />}
           {activeTab === 'articles' && <ArticleManagementSection />}
+          {activeTab === 'themes' && <ThemeManagementSection />}
+          {activeTab === 'tags' && <TagManagementSection />}
         </div>
       </main>
     </div>

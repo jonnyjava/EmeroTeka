@@ -5,6 +5,7 @@ export interface SearchArticlesRequest {
   query: string;
   magazineId?: number;
   year?: number;
+  tag?: string;
   limit?: number;
   offset?: number;
 }
@@ -23,7 +24,7 @@ export class SearchArticlesUseCase {
 
   public async execute(request: SearchArticlesRequest): Promise<SearchArticlesResponse> {
     const rawQuery = request.query ? request.query.trim() : '';
-    const rawLimit = request.limit !== undefined ? request.limit : 20;
+    const rawLimit = request.limit !== undefined ? request.limit : 30;
     const limit = Math.min(Math.max(rawLimit, 1), 100);
     const offset = Math.max(request.offset || 0, 0);
 
@@ -31,16 +32,15 @@ export class SearchArticlesUseCase {
       query: rawQuery,
       magazineId: request.magazineId ? Number(request.magazineId) : undefined,
       year: request.year ? Number(request.year) : undefined,
+      tag: request.tag ? request.tag.trim() : undefined,
       limit,
       offset,
     };
 
     const searchResult = await this.articleRepository.searchArticles(filter);
 
-    // Map rich domain entities to data transfer objects (DTO)
     const articleDTOs = searchResult.articles.map((article) => article.toDTO());
 
-    // Extract unique tags/topics present in the results
     const destinationSet = new Set<string>();
     for (const item of articleDTOs) {
       if (item.tags) {

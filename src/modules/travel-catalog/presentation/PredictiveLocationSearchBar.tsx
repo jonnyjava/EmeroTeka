@@ -3,7 +3,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Search,
-  Globe,
   Compass,
   X,
   RotateCcw,
@@ -12,7 +11,7 @@ import {
   Sparkles,
   ArrowRight,
   MapPin,
-  Bookmark,
+  Tag,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -25,8 +24,11 @@ export interface PredictiveLocationSearchBarProps {
   onMagazineChange: (magazineId?: number) => void;
   selectedYear?: number;
   onYearChange: (year?: number) => void;
+  selectedTag?: string;
+  onTagChange?: (tag: string) => void;
   magazines: MagazineSummary[];
   popularDestinations?: string[];
+  allTags?: string[];
   totalResults: number;
   isLoading: boolean;
   onReset: () => void;
@@ -40,8 +42,11 @@ export const PredictiveLocationSearchBar: React.FC<PredictiveLocationSearchBarPr
   onMagazineChange,
   selectedYear,
   onYearChange,
+  selectedTag,
+  onTagChange,
   magazines,
   popularDestinations,
+  allTags = [],
   totalResults,
   isLoading,
   onReset,
@@ -53,16 +58,23 @@ export const PredictiveLocationSearchBar: React.FC<PredictiveLocationSearchBarPr
   const localInputRef = useRef<HTMLInputElement>(null);
   const activeInputRef = inputRef || localInputRef;
 
+  const [isTagFocused, setIsTagFocused] = useState(false);
+  const tagDropdownRef = useRef<HTMLDivElement>(null);
+
   const destinationsList = popularDestinations || [];
 
-  // Filter suggestions based on current query
   const suggestions = destinationsList.filter((destination) =>
     destination.toLowerCase().includes(query.trim().toLowerCase())
   );
 
   const showDropdown = isFocused && query.trim().length > 0 && suggestions.length > 0;
 
-  // Handle keyboard navigation in suggestions dropdown
+  const tagInput = selectedTag || '';
+  const tagSuggestions = allTags.filter((t) =>
+    t.toLowerCase().includes(tagInput.trim().toLowerCase())
+  );
+  const showTagDropdown = isTagFocused && tagSuggestions.length > 0;
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (!showDropdown) return;
 
@@ -91,7 +103,6 @@ export const PredictiveLocationSearchBar: React.FC<PredictiveLocationSearchBarPr
     }
   };
 
-  // Close dropdown on outside click
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
@@ -102,26 +113,30 @@ export const PredictiveLocationSearchBar: React.FC<PredictiveLocationSearchBarPr
       ) {
         setIsFocused(false);
       }
+      if (
+        tagDropdownRef.current &&
+        !tagDropdownRef.current.contains(event.target as Node)
+      ) {
+        setIsTagFocused(false);
+      }
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [activeInputRef]);
 
-  const hasActiveFilters = Boolean(query || selectedMagazineId || selectedYear);
+  const hasActiveFilters = Boolean(query || selectedMagazineId || selectedYear || selectedTag);
 
   return (
     <div
       id="buscador"
       className="relative w-full bg-white border-2 border-[#DCE2EE] rounded-2xl shadow-sm p-6 sm:p-8 transition-all duration-300 overflow-hidden"
     >
-      {/* Lonely Planet Guide Chapter Stripe: St Tropaz #2A3E92 with Sunflower Gold #FFC72C */}
       <div className="absolute top-0 left-0 right-0 h-2 bg-[#2A3E92] flex">
         <div className="w-20 bg-[#FFC72C]" />
         <div className="w-12 bg-[#0098B8]" />
         <div className="flex-1 bg-[#2A3E92]" />
       </div>
 
-      {/* Header with Title and Reset Control spanning full line */}
       <div className="mb-6 pb-5 border-b-2 border-[#DCE2EE] pt-2">
         <div className="flex items-center gap-2 mb-2">
           <span className="inline-flex items-center gap-1.5 text-xs font-mono tracking-wider uppercase text-[#2A3E92] font-bold bg-[#EEF2FF] px-2.5 py-1 rounded-md border border-[#CCD5EE]">
@@ -135,7 +150,7 @@ export const PredictiveLocationSearchBar: React.FC<PredictiveLocationSearchBarPr
         </h2>
 
         <p className="text-sm text-[#475569] mt-1.5 max-w-full leading-relaxed">
-          Escribe el nombre de cualquier ciudad, país o reportaje para descubrir la revista, volumen, año y páginas exactas de publicación.
+          Escribe el nombre de cualquier destino o filtra por etiqueta temática.
         </p>
 
         {hasActiveFilters && (
@@ -153,12 +168,10 @@ export const PredictiveLocationSearchBar: React.FC<PredictiveLocationSearchBarPr
         )}
       </div>
 
-      {/* Main Form Area */}
       <div className="space-y-4">
-        {/* Predictive Search Input with Floating Autocomplete */}
+        {/* Predictive Search Input */}
         <div className="relative">
           <div className="relative flex items-center">
-            {/* Leading Magnifier Icon */}
             <div className="absolute left-4.5 pointer-events-none text-[#2A3E92]">
               <Search className="w-5 h-5 text-[#2A3E92]" />
             </div>
@@ -177,7 +190,6 @@ export const PredictiveLocationSearchBar: React.FC<PredictiveLocationSearchBarPr
               className="w-full pl-13 pr-32 py-4 bg-[#F8FAFC] hover:bg-white focus:bg-white border-2 border-[#CCD5EE] focus:border-[#2A3E92] rounded-xl text-base text-[#1B275E] placeholder:text-slate-400 font-medium transition-all shadow-xs focus:outline-hidden focus:ring-4 focus:ring-[#2A3E92]/15"
             />
 
-            {/* Trailing Controls: Clear Icon + Live Status */}
             <div className="absolute right-3.5 flex items-center gap-1.5">
               {query && (
                 <button
@@ -193,15 +205,12 @@ export const PredictiveLocationSearchBar: React.FC<PredictiveLocationSearchBarPr
                 </button>
               )}
 
-              <Badge
-                className="hidden sm:inline-flex text-[11px] font-mono py-0.5 px-2 bg-[#EEF2FF] text-[#2A3E92] border border-[#CCD5EE] font-bold rounded-md"
-              >
+              <Badge className="hidden sm:inline-flex text-[11px] font-mono py-0.5 px-2 bg-[#EEF2FF] text-[#2A3E92] border border-[#CCD5EE] font-bold rounded-md">
                 {totalResults} {totalResults === 1 ? 'artículo' : 'artículos'}
               </Badge>
             </div>
           </div>
 
-          {/* Predictive Dropdown Suggestions */}
           {showDropdown && (
             <div
               ref={dropdownRef}
@@ -210,10 +219,7 @@ export const PredictiveLocationSearchBar: React.FC<PredictiveLocationSearchBarPr
               <div className="px-4 py-2.5 bg-[#F8FAFC] border-b border-[#DCE2EE] flex items-center justify-between text-xs text-[#2A3E92] font-mono">
                 <span className="flex items-center gap-1.5 font-bold">
                   <Sparkles className="w-3.5 h-3.5 text-[#FFC72C]" />
-                  Destinos coincidentes en el índice impreso
-                </span>
-                <span className="text-[11px] text-slate-500">
-                  Usa ↑ ↓ para navegar · Enter para seleccionar
+                  Destinos coincidentes
                 </span>
               </div>
 
@@ -232,34 +238,10 @@ export const PredictiveLocationSearchBar: React.FC<PredictiveLocationSearchBarPr
                       }`}
                     >
                       <div className="flex items-center gap-3">
-                        <div
-                          className={`p-1.5 rounded-md ${
-                            isHighlighted
-                              ? 'bg-white/20 text-white'
-                              : 'bg-[#EEF2FF] text-[#2A3E92]'
-                          }`}
-                        >
-                          <MapPin className="w-4 h-4" />
-                        </div>
-                        <div>
-                          <span className="font-semibold text-sm block">
-                            {destination}
-                          </span>
-                          <span
-                            className={`text-xs block ${
-                              isHighlighted ? 'text-white/80' : 'text-slate-500'
-                            }`}
-                          >
-                            Ver artículos indexados en esta localización
-                          </span>
-                        </div>
+                        <MapPin className="w-4 h-4" />
+                        <span className="font-semibold text-sm">{destination}</span>
                       </div>
-
-                      <ArrowRight
-                        className={`w-4 h-4 ${
-                          isHighlighted ? 'text-white' : 'text-slate-400'
-                        }`}
-                      />
+                      <ArrowRight className="w-4 h-4" />
                     </button>
                   );
                 })}
@@ -268,8 +250,8 @@ export const PredictiveLocationSearchBar: React.FC<PredictiveLocationSearchBarPr
           )}
         </div>
 
-        {/* Filter Controls Row in Lonely Planet Palette */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 pt-2">
+        {/* Filter Controls Row (Magazine, Year, and Tag Autocomplete Input - Item 10) */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-2">
           {/* Magazine Filter */}
           <div className="flex flex-col gap-1.5">
             <label
@@ -313,7 +295,7 @@ export const PredictiveLocationSearchBar: React.FC<PredictiveLocationSearchBarPr
               }
               className="w-full px-3.5 py-2.5 text-sm bg-white border-2 border-[#DCE2EE] focus:border-[#2A3E92] rounded-lg text-[#1B275E] font-medium focus:outline-hidden transition-all shadow-2xs cursor-pointer"
             >
-              <option value="">Cualquier Época (1994 - 2024)</option>
+              <option value="">Cualquier Época</option>
               {[2024, 2023, 2022, 2021, 2020, 2019, 2018, 2017, 2016, 2015, 2014, 2011, 2008, 2006, 2005, 2003, 1999, 1997, 1994].map(
                 (yr) => (
                   <option key={yr} value={yr}>
@@ -324,17 +306,63 @@ export const PredictiveLocationSearchBar: React.FC<PredictiveLocationSearchBarPr
             </select>
           </div>
 
-          {/* Live Status Metric Card */}
-          <div className="flex flex-col justify-end">
-            <div className="h-10 px-4 py-2 flex items-center justify-between text-xs bg-[#F8FAFC] border-2 border-[#DCE2EE] rounded-lg text-[#1B275E]">
-              <span className="font-mono flex items-center gap-1.5 text-slate-600 font-semibold">
-                <Globe className="w-3.5 h-3.5 text-[#2A3E92]" />
-                Estado del índice:
-              </span>
-              <span className="font-bold text-[#2A3E92] tabular-nums font-mono">
-                {isLoading ? 'Consultando...' : `${totalResults} resultados`}
-              </span>
+          {/* Tag Filter Input with Autocomplete (Item 10) */}
+          <div className="flex flex-col gap-1.5 relative">
+            <label
+              htmlFor="filter-tag"
+              className="text-xs font-bold text-[#1B275E] flex items-center gap-1.5 font-mono uppercase tracking-wider"
+            >
+              <Tag className="w-3.5 h-3.5 text-[#2A3E92]" />
+              Filtrar por Etiqueta (Tag)
+            </label>
+            <div className="relative">
+              <input
+                id="filter-tag"
+                type="text"
+                value={selectedTag || ''}
+                onChange={(e) => {
+                  onTagChange?.(e.target.value);
+                  setIsTagFocused(true);
+                }}
+                onFocus={() => setIsTagFocused(true)}
+                placeholder="Escribe o autocompleta tag..."
+                className="w-full px-3.5 py-2.5 text-sm bg-white border-2 border-[#DCE2EE] focus:border-[#2A3E92] rounded-lg text-[#1B275E] font-medium focus:outline-hidden transition-all shadow-2xs"
+              />
+              {selectedTag && (
+                <button
+                  type="button"
+                  onClick={() => onTagChange?.('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
             </div>
+
+            {showTagDropdown && (
+              <div
+                ref={tagDropdownRef}
+                className="absolute left-0 right-0 top-full mt-1 z-50 bg-white border-2 border-[#DCE2EE] rounded-xl shadow-2xl max-h-48 overflow-y-auto"
+              >
+                <div className="p-2 bg-[#F8FAFC] border-b text-[10px] font-mono text-[#2A3E92] font-bold">
+                  Etiquetas coincidentes:
+                </div>
+                {tagSuggestions.map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => {
+                      onTagChange?.(t);
+                      setIsTagFocused(false);
+                    }}
+                    className="w-full text-left px-3 py-2 text-xs font-mono text-[#1B275E] hover:bg-[#EEF2FF] flex items-center justify-between"
+                  >
+                    <span>#{t}</span>
+                    <Sparkles className="w-3 h-3 text-[#D2A446]" />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
