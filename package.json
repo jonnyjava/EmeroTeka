@@ -6,7 +6,7 @@
     "node": ">=22.0.0"
   },
   "scripts": {
-    "dev": "node -e 'const {spawn} = require(\"child_process\"); const rawArgs = process.argv.slice(2); const args = []; for(let i=0; i<rawArgs.length; i++){ if(rawArgs[i]===\"--host\"){ i++; continue; } args.push(rawArgs[i]); } spawn(\"npx\", [\"next\", \"dev\", \"-p\", \"3000\", ...args], {stdio: \"inherit\", shell: true});'",
+    "dev": "node scripts/dev.mjs",
     "build": "if [ -n \"$DATABASE_URL\" ]; then drizzle-kit push --force --config=src/db/drizzle.config.ts || true; fi && next build --webpack",
     "start": "next start",
     "lint": "eslint .",
