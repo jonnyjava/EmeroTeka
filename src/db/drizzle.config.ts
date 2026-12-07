@@ -9,7 +9,10 @@ const connectionString =
   process.env.EMEROTK_POSTGRES_URL_NON_POOLING ||
   process.env.emerotk_POSTGRES_URL_NON_POOLING ||
   process.env.POSTGRES_URL ||
-  process.env.POSTGRES_URL_NON_POOLING;
+  process.env.POSTGRES_URL_NON_POOLING ||
+  process.env.EMEROTK_DATABASE_URL ||
+  process.env.emerotk_DATABASE_URL ||
+  process.env.DATABASE_URL;
 
 const sqlHost = process.env.EMEROTK_SQL_HOST || process.env.emerotk_SQL_HOST || process.env.SQL_HOST;
 const sqlDbName = process.env.EMEROTK_SQL_DB_NAME || process.env.emerotk_SQL_DB_NAME || process.env.SQL_DB_NAME;

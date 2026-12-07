@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "node scripts/dev.mjs",
-    "build": "if [ -n \"$DATABASE_URL\" ]; then drizzle-kit push --force --config=src/db/drizzle.config.ts || true; fi && next build --webpack",
+    "build": "node scripts/migrate.mjs && next build --webpack",
     "start": "next start",
     "lint": "eslint .",
     "clean": "next clean",

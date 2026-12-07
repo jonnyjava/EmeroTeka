@@ -1,4 +1,4 @@
-import { and, count, desc, eq, ilike, or } from 'drizzle-orm';
+import { and, count, desc, eq, ilike, or, sql } from 'drizzle-orm';
 import { db } from '@/src/db/index';
 import { articles, magazineIssues, magazines, tags, themes } from '@/src/db/schema';
 import {
@@ -265,7 +265,7 @@ export class PostgresAdminManagementRepository implements IAdminManagementReposi
         or(
           ilike(magazineIssues.issueNumber, pattern),
           ilike(magazineIssues.title, pattern),
-          ilike(magazineIssues.month, pattern),
+          sql`CAST(${magazineIssues.month} AS TEXT) ILIKE ${pattern}`,
           ilike(magazines.name, pattern)
         )
       );
