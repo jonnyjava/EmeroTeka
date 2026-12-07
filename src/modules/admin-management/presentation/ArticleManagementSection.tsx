@@ -482,7 +482,10 @@ export function ArticleManagementSection() {
                           {art.title}
                         </span>
                         {art.featured && (
-                          <Badge className="bg-[#D2A446]/20 text-[#9E731B] border border-[#D2A446]/40 text-[9px] font-mono px-1.5 py-0 rounded-none flex items-center gap-1">
+                          <Badge
+                            data-testid={`article-featured-badge-${art.id}`}
+                            className="bg-[#D2A446]/20 text-[#9E731B] border border-[#D2A446]/40 text-[9px] font-mono px-1.5 py-0 rounded-none flex items-center gap-1"
+                          >
                             <Sparkles className="w-2.5 h-2.5" /> Destacado
                           </Badge>
                         )}
@@ -532,6 +535,7 @@ export function ArticleManagementSection() {
                   <td className="py-3 px-4 text-right">
                     <div className="flex items-center justify-end gap-1">
                       <Button
+                        data-testid={`article-edit-btn-${art.id}`}
                         variant="ghost"
                         size="sm"
                         onClick={() => handleOpenEdit(art)}
@@ -541,6 +545,7 @@ export function ArticleManagementSection() {
                         <Edit2 className="w-3.5 h-3.5" />
                       </Button>
                       <Button
+                        data-testid={`article-delete-btn-${art.id}`}
                         variant="ghost"
                         size="sm"
                         onClick={() => setDeletingArticle(art)}
@@ -561,7 +566,7 @@ export function ArticleManagementSection() {
       {/* Modal Dialog: Create / Edit Article */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white border border-[#23356E] w-full max-w-2xl shadow-2xl p-6 relative max-h-[90vh] overflow-y-auto">
+          <div data-testid="article-form-modal" className="bg-white border border-[#23356E] w-full max-w-2xl shadow-2xl p-6 relative max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-4 border-b border-[#E2E8F0] mb-4">
               <h3 className="font-serif font-bold text-base text-[#1B275E]">
                 {editingArticle ? 'Editar Artículo' : 'Nuevo Artículo'}
@@ -693,6 +698,7 @@ export function ArticleManagementSection() {
                   Sinopsis / Resumen *
                 </label>
                 <textarea
+                  data-testid="article-form-synopsis"
                   required
                   rows={3}
                   placeholder="Resumen del reportaje..."
@@ -765,6 +771,7 @@ export function ArticleManagementSection() {
                   Cancelar
                 </Button>
                 <Button
+                  data-testid="article-submit-btn"
                   type="submit"
                   disabled={isPending}
                   className="bg-[#1B275E] hover:bg-[#2A3E92] text-white text-xs font-mono uppercase rounded-none h-9 px-4 flex items-center gap-2 cursor-pointer"
@@ -781,7 +788,7 @@ export function ArticleManagementSection() {
       {/* Delete Confirmation */}
       {deletingArticle && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white border border-rose-300 w-full max-w-md shadow-2xl p-6">
+          <div data-testid="article-delete-dialog" className="bg-white border border-rose-300 w-full max-w-md shadow-2xl p-6">
             <div className="flex items-start gap-3 mb-4">
               <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0" />
               <div>
@@ -802,6 +809,7 @@ export function ArticleManagementSection() {
                 Cancelar
               </Button>
               <Button
+                data-testid="article-confirm-delete-btn"
                 variant="destructive"
                 size="sm"
                 onClick={handleConfirmDelete}

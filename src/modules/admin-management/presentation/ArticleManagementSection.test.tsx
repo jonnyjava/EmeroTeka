@@ -10,6 +10,7 @@ vi.mock('@/app/actions/admin', () => ({
   getAdminArticlesAction: vi.fn(),
   getAdminMagazinesAction: vi.fn(),
   getAdminIssueOptionsAction: vi.fn(),
+  getAdminTagsAction: vi.fn(),
   createAdminArticleAction: vi.fn(),
   updateAdminArticleAction: vi.fn(),
   deleteAdminArticleAction: vi.fn(),
@@ -75,6 +76,10 @@ describe('ArticleManagementSection Component', () => {
     vi.mocked(adminActions.getAdminArticlesAction).mockResolvedValue({
       success: true,
       data: mockArticles,
+    });
+    vi.mocked(adminActions.getAdminTagsAction).mockResolvedValue({
+      success: true,
+      data: ['arqueologia', 'faraones'],
     });
   });
 

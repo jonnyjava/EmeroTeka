@@ -46,6 +46,7 @@ describe('ManageMagazinesUseCase', () => {
       name: 'Viajar Magazine',
       publisher: 'Grupo Zeta',
       country: 'España',
+      themeId: 1,
     };
     const created = { id: 3, ...input };
     vi.mocked(mockRepo.createMagazine).mockResolvedValueOnce(created);
@@ -61,12 +62,12 @@ describe('ManageMagazinesUseCase', () => {
   });
 
   it('updates magazine when valid id and input are provided', async () => {
-    const updateData = { name: 'Altaïr Revista' };
-    const updated = { id: 4, name: 'Altaïr Revista' };
+    const updateData = { name: 'Altaïr Revista', themeId: 1 };
+    const updated = { id: 4, name: 'Altaïr Revista', themeId: 1 };
     vi.mocked(mockRepo.updateMagazine).mockResolvedValueOnce(updated);
 
     const result = await useCase.update(4, updateData);
-    expect(mockRepo.updateMagazine).toHaveBeenCalledWith(4, expect.objectContaining({ name: 'Altaïr Revista' }));
+    expect(mockRepo.updateMagazine).toHaveBeenCalledWith(4, expect.objectContaining({ name: 'Altaïr Revista', themeId: 1 }));
     expect(result).toEqual(updated);
   });
 

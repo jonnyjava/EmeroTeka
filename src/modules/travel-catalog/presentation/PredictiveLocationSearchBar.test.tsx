@@ -77,9 +77,9 @@ describe('PredictiveLocationSearchBar Component', () => {
 
     // Test Escape key closes dropdown
     fireEvent.focus(input);
-    expect(screen.getByText('Destinos coincidentes en el índice impreso')).toBeInTheDocument();
+    expect(screen.getByText('Destinos coincidentes')).toBeInTheDocument();
     fireEvent.keyDown(input, { key: 'Escape' });
-    expect(screen.queryByText('Destinos coincidentes en el índice impreso')).not.toBeInTheDocument();
+    expect(screen.queryByText('Destinos coincidentes')).not.toBeInTheDocument();
   });
 
   it('handles clearing search query and outside click', () => {
@@ -109,11 +109,11 @@ describe('PredictiveLocationSearchBar Component', () => {
     fireEvent.focus(input);
 
     // Dropdown should be open
-    expect(screen.getByText('Destinos coincidentes en el índice impreso')).toBeInTheDocument();
+    expect(screen.getByText('Destinos coincidentes')).toBeInTheDocument();
 
     // Click outside to close dropdown
     fireEvent.mouseDown(screen.getByTestId('outside'));
-    expect(screen.queryByText('Destinos coincidentes en el índice impreso')).not.toBeInTheDocument();
+    expect(screen.queryByText('Destinos coincidentes')).not.toBeInTheDocument();
 
     // Clear input button
     const clearBtn = screen.getByLabelText('Limpiar campo');

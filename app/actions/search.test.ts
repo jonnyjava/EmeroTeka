@@ -94,6 +94,7 @@ describe('Server Actions: search.ts', () => {
         magazines: [],
         featuredArticles: [],
         popularDestinations: ['Kioto · Japón'],
+        allTags: [],
       };
 
       vi.spyOn(GetCatalogOverviewUseCase.prototype, 'execute').mockResolvedValueOnce(mockOverview);
@@ -112,6 +113,7 @@ describe('Server Actions: search.ts', () => {
         magazines: [],
         featuredArticles: [],
         popularDestinations: [],
+        allTags: [],
       });
     });
   });

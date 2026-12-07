@@ -206,7 +206,9 @@ export const PredictiveLocationSearchBar: React.FC<PredictiveLocationSearchBarPr
               )}
 
               <Badge className="hidden sm:inline-flex text-[11px] font-mono py-0.5 px-2 bg-[#EEF2FF] text-[#2A3E92] border border-[#CCD5EE] font-bold rounded-md">
-                {totalResults} {totalResults === 1 ? 'artículo' : 'artículos'}
+                {isLoading
+                  ? 'Consultando...'
+                  : `${totalResults} ${totalResults === 1 ? 'artículo' : 'artículos'}`}
               </Badge>
             </div>
           </div>

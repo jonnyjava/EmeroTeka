@@ -7,6 +7,7 @@ import { MagazineAdminDTO } from '../domain/MagazineAdminEntity';
 
 vi.mock('@/app/actions/admin', () => ({
   getAdminMagazinesAction: vi.fn(),
+  getAdminThemesAction: vi.fn(),
   createAdminMagazineAction: vi.fn(),
   updateAdminMagazineAction: vi.fn(),
   deleteAdminMagazineAction: vi.fn(),
@@ -37,6 +38,10 @@ describe('MagazineManagementSection Component', () => {
     vi.mocked(adminActions.getAdminMagazinesAction).mockResolvedValue({
       success: true,
       data: mockMagazines,
+    });
+    vi.mocked(adminActions.getAdminThemesAction).mockResolvedValue({
+      success: true,
+      data: [{ id: 1, name: 'Viajes', icon: 'Compass', createdAt: null }],
     });
   });
 

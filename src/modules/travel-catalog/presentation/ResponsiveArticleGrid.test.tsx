@@ -75,9 +75,11 @@ describe('ResponsiveArticleGrid Component', () => {
 
     expect(screen.getByText('Travesía por el Sahara')).toBeInTheDocument();
     expect(screen.getByText('Kioto y sus Templos Ocultos')).toBeInTheDocument();
-    expect(screen.getByText('Lonely Planet Magazine · pp. 10–24')).toBeInTheDocument();
-    expect(screen.getByText('National Geographic · pp. 30–45')).toBeInTheDocument();
-    expect(screen.getByText('LP Official')).toBeInTheDocument();
+    expect(screen.getByText('pp. 10–24')).toBeInTheDocument();
+    expect(screen.getByText('pp. 30–45')).toBeInTheDocument();
+    expect(screen.getByText('Nº 88')).toBeInTheDocument();
+    expect(screen.getByText('Nº 412')).toBeInTheDocument();
+    expect(screen.getByText('Théodore Monod')).toBeInTheDocument();
 
     const firstCardTitle = screen.getByText('Travesía por el Sahara');
     fireEvent.click(firstCardTitle);

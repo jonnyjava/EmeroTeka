@@ -190,10 +190,16 @@ describe('PostgresArticleRepository', () => {
 
   describe('getMagazines', () => {
     it('returns magazine summaries with issues and articles count', async () => {
-      const mockMags = [mockDbMagazine];
+      const mockMags = [
+        {
+          magazine: mockDbMagazine,
+          theme: { id: 1, name: 'Viajes', icon: 'Compass' },
+        },
+      ];
 
       const mockOrderBy = vi.fn().mockResolvedValue(mockMags);
-      const mockFromMags = vi.fn().mockReturnValue({ orderBy: mockOrderBy });
+      const mockInnerJoin = vi.fn().mockReturnValue({ orderBy: mockOrderBy });
+      const mockFromMags = vi.fn().mockReturnValue({ innerJoin: mockInnerJoin });
 
       const mockIssuesWhere = vi.fn().mockResolvedValue([{ count: 3 }]);
       const mockIssuesFrom = vi.fn().mockReturnValue({ where: mockIssuesWhere });
@@ -211,6 +217,8 @@ describe('PostgresArticleRepository', () => {
       expect(summaries.length).toBe(1);
       expect(summaries[0].id).toBe(10);
       expect(summaries[0].name).toBe('National Geographic');
+      expect(summaries[0].themeName).toBe('Viajes');
+      expect(summaries[0].themeIcon).toBe('Compass');
       expect(summaries[0].issuesCount).toBe(3);
       expect(summaries[0].articlesCount).toBe(7);
     });

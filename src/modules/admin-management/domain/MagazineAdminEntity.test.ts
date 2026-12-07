@@ -7,6 +7,7 @@ describe('MagazineAdminEntity Domain Model', () => {
       name: 'Viajes El Mundo',
       publisher: 'Unidad Editorial',
       country: 'España',
+      themeId: 1,
     };
 
     const result = MagazineInputSchema.safeParse(valid);
@@ -16,6 +17,7 @@ describe('MagazineAdminEntity Domain Model', () => {
   it('allows empty or omitted optional fields', () => {
     const minimal = {
       name: 'Revista Test',
+      themeId: 1,
     };
 
     const result = MagazineInputSchema.safeParse(minimal);

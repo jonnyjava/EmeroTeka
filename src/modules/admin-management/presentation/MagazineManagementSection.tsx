@@ -286,6 +286,7 @@ export function MagazineManagementSection() {
                   <td className="py-3 px-4 text-right">
                     <div className="flex items-center justify-end gap-1">
                       <Button
+                        data-testid={`magazine-edit-btn-${mag.id}`}
                         variant="ghost"
                         size="sm"
                         onClick={() => handleOpenEdit(mag)}
@@ -295,6 +296,7 @@ export function MagazineManagementSection() {
                         <Edit2 className="w-3.5 h-3.5" />
                       </Button>
                       <Button
+                        data-testid={`magazine-delete-btn-${mag.id}`}
                         variant="ghost"
                         size="sm"
                         onClick={() => setDeletingMagazine(mag)}
@@ -315,7 +317,7 @@ export function MagazineManagementSection() {
       {/* Modal Dialog: Create / Edit Magazine */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white border border-[#23356E] w-full max-w-lg shadow-2xl p-6 relative">
+          <div data-testid="magazine-form-modal" className="bg-white border border-[#23356E] w-full max-w-lg shadow-2xl p-6 relative">
             <div className="flex items-center justify-between pb-4 border-b border-[#E2E8F0] mb-4">
               <div className="flex items-center gap-2">
                 <BookOpen className="w-4 h-4 text-[#D2A446]" />
@@ -374,6 +376,7 @@ export function MagazineManagementSection() {
                     Editorial / Publicador
                   </label>
                   <Input
+                    data-testid="magazine-form-publisher"
                     type="text"
                     placeholder="ej. National Geographic Society"
                     value={formData.publisher || ''}
@@ -386,6 +389,7 @@ export function MagazineManagementSection() {
                     País de Origen
                   </label>
                   <Input
+                    data-testid="magazine-form-country"
                     type="text"
                     placeholder="ej. Estados Unidos"
                     value={formData.country || ''}
@@ -406,6 +410,7 @@ export function MagazineManagementSection() {
                   Cancelar
                 </Button>
                 <Button
+                  data-testid="magazine-submit-btn"
                   type="submit"
                   disabled={isPending}
                   className="bg-[#1B275E] hover:bg-[#2A3E92] text-white text-xs font-mono uppercase rounded-none h-9 px-4 flex items-center gap-2 cursor-pointer"
@@ -422,7 +427,7 @@ export function MagazineManagementSection() {
       {/* Delete Confirmation */}
       {deletingMagazine && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white border border-rose-300 w-full max-w-md shadow-2xl p-6">
+          <div data-testid="magazine-delete-dialog" className="bg-white border border-rose-300 w-full max-w-md shadow-2xl p-6">
             <div className="flex items-start gap-3 mb-4">
               <div className="w-9 h-9 bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
                 <AlertTriangle className="w-5 h-5" />
@@ -445,6 +450,7 @@ export function MagazineManagementSection() {
                 Cancelar
               </Button>
               <Button
+                data-testid="magazine-confirm-delete-btn"
                 variant="destructive"
                 size="sm"
                 onClick={handleConfirmDelete}
