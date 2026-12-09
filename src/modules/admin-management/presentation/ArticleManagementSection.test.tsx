@@ -2,6 +2,12 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { ArticleManagementSection } from './ArticleManagementSection';
+
+vi.mock('@/src/modules/admin-auth/infrastructure/FirebaseAuthService', () => ({
+  firebaseAuthService: {
+    getIdToken: vi.fn().mockResolvedValue('test-token'),
+  },
+}));
 import * as adminActions from '@/app/actions/admin';
 import { ArticleAdminDTO, MagazineIssueOptionDTO } from '../domain/ArticleAdminEntity';
 import { MagazineAdminDTO } from '../domain/MagazineAdminEntity';
@@ -138,6 +144,7 @@ describe('ArticleManagementSection Component', () => {
 
     await waitFor(() => {
       expect(adminActions.createAdminArticleAction).toHaveBeenCalledWith(
+        'test-token',
         expect.objectContaining({
           title: 'Ruta por la Selva Negra',
         })
@@ -180,7 +187,7 @@ describe('ArticleManagementSection Component', () => {
     fireEvent.click(screen.getByTestId('article-confirm-delete-btn'));
 
     await waitFor(() => {
-      expect(adminActions.deleteAdminArticleAction).toHaveBeenCalledWith(100);
+      expect(adminActions.deleteAdminArticleAction).toHaveBeenCalledWith('test-token', 100);
     });
   });
 });

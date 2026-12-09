@@ -33,6 +33,7 @@ import {
   updateAdminArticleAction,
   deleteAdminArticleAction,
 } from '@/app/actions/admin';
+import { firebaseAuthService } from '@/src/modules/admin-auth/infrastructure/FirebaseAuthService';
 
 export function ArticleManagementSection() {
   const [articles, setArticles] = useState<ArticleAdminDTO[]>([]);
@@ -292,8 +293,9 @@ export function ArticleManagementSection() {
 
     startTransition(async () => {
       try {
+        const idToken = (await firebaseAuthService.getIdToken()) ?? '';
         if (editingArticle) {
-          const res = await updateAdminArticleAction(editingArticle.id, validation.data);
+          const res = await updateAdminArticleAction(idToken, editingArticle.id, validation.data);
           if (res.success) {
             setSuccessMessage(`Artículo "${validation.data.title}" actualizado con éxito.`);
             setIsModalOpen(false);
@@ -302,7 +304,7 @@ export function ArticleManagementSection() {
             setErrorMessage(res.error || 'Error al actualizar artículo.');
           }
         } else {
-          const res = await createAdminArticleAction(validation.data);
+          const res = await createAdminArticleAction(idToken, validation.data);
           if (res.success) {
             setSuccessMessage(`Artículo "${validation.data.title}" creado con éxito.`);
             setIsModalOpen(false);
@@ -321,7 +323,8 @@ export function ArticleManagementSection() {
     if (!deletingArticle) return;
     startTransition(async () => {
       try {
-        const res = await deleteAdminArticleAction(deletingArticle.id);
+        const idToken = (await firebaseAuthService.getIdToken()) ?? '';
+        const res = await deleteAdminArticleAction(idToken, deletingArticle.id);
         if (res.success) {
           setSuccessMessage(`Artículo "${deletingArticle.title}" eliminado.`);
           setDeletingArticle(null);

@@ -32,6 +32,7 @@ import {
   deleteAdminMagazineIssueAction,
   getAdminMagazinesAction,
 } from '@/app/actions/admin';
+import { firebaseAuthService } from '@/src/modules/admin-auth/infrastructure/FirebaseAuthService';
 
 const MONTH_OPTIONS = [
   { value: 1, label: 'Enero (1)' },
@@ -154,8 +155,11 @@ export function MagazineIssueManagementSection() {
       const dataForm = new FormData();
       dataForm.append('file', file);
 
+      const idToken = await firebaseAuthService.getIdToken();
+
       const res = await fetch('/api/upload', {
         method: 'POST',
+        headers: idToken ? { Authorization: `Bearer ${idToken}` } : undefined,
         body: dataForm,
       });
       const json = await res.json();
@@ -224,8 +228,9 @@ export function MagazineIssueManagementSection() {
 
     startTransition(async () => {
       try {
+        const idToken = (await firebaseAuthService.getIdToken()) ?? '';
         if (editingIssue) {
-          const res = await updateAdminMagazineIssueAction(editingIssue.id, validation.data);
+          const res = await updateAdminMagazineIssueAction(idToken, editingIssue.id, validation.data);
           if (res.success) {
             setSuccessMessage(`Edición Nº ${validation.data.issueNumber} actualizada con éxito.`);
             setIsModalOpen(false);
@@ -234,7 +239,7 @@ export function MagazineIssueManagementSection() {
             setErrorMessage(res.error || 'Error al actualizar edición.');
           }
         } else {
-          const res = await createAdminMagazineIssueAction(validation.data);
+          const res = await createAdminMagazineIssueAction(idToken, validation.data);
           if (res.success) {
             setSuccessMessage(`Edición Nº ${validation.data.issueNumber} creada con éxito.`);
             setIsModalOpen(false);
@@ -254,7 +259,8 @@ export function MagazineIssueManagementSection() {
     if (!deletingIssue) return;
     startTransition(async () => {
       try {
-        const res = await deleteAdminMagazineIssueAction(deletingIssue.id);
+        const idToken = (await firebaseAuthService.getIdToken()) ?? '';
+        const res = await deleteAdminMagazineIssueAction(idToken, deletingIssue.id);
         if (res.success) {
           setSuccessMessage(`Edición Nº ${deletingIssue.issueNumber} eliminada.`);
           setDeletingIssue(null);

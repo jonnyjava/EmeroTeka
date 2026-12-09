@@ -2,6 +2,12 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MagazineManagementSection } from './MagazineManagementSection';
+
+vi.mock('@/src/modules/admin-auth/infrastructure/FirebaseAuthService', () => ({
+  firebaseAuthService: {
+    getIdToken: vi.fn().mockResolvedValue('test-token'),
+  },
+}));
 import * as adminActions from '@/app/actions/admin';
 import { MagazineAdminDTO } from '../domain/MagazineAdminEntity';
 
@@ -103,6 +109,7 @@ describe('MagazineManagementSection Component', () => {
 
     await waitFor(() => {
       expect(adminActions.createAdminMagazineAction).toHaveBeenCalledWith(
+        'test-token',
         expect.objectContaining({
           name: 'Geo Magazine',
           publisher: 'Gruner + Jahr',
@@ -147,7 +154,7 @@ describe('MagazineManagementSection Component', () => {
     fireEvent.click(screen.getByTestId('magazine-confirm-delete-btn'));
 
     await waitFor(() => {
-      expect(adminActions.deleteAdminMagazineAction).toHaveBeenCalledWith(2);
+      expect(adminActions.deleteAdminMagazineAction).toHaveBeenCalledWith('test-token', 2);
     });
   });
 });

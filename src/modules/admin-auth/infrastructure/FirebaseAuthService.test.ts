@@ -50,6 +50,25 @@ describe('FirebaseAuthService', () => {
     expect(firebaseAuth.signOut).toHaveBeenCalled();
   });
 
+  it('returns a fresh ID token for the signed-in user', async () => {
+    const getIdToken = vi.fn().mockResolvedValue('id-token-123');
+
+    const firebaseModule = await import('@/src/lib/firebase');
+    (firebaseModule.auth as { currentUser: unknown }).currentUser = {
+      getIdToken,
+    };
+
+    await expect(service.getIdToken()).resolves.toBe('id-token-123');
+    expect(getIdToken).toHaveBeenCalledTimes(1);
+  });
+
+  it('returns null when there is no signed-in user', async () => {
+    const firebaseModule = await import('@/src/lib/firebase');
+    (firebaseModule.auth as { currentUser: unknown }).currentUser = null;
+
+    await expect(service.getIdToken()).resolves.toBeNull();
+  });
+
   it('registers onAuthStateChanged listener and propagates mapped user', () => {
     let capturedCallback: (user: unknown) => void = () => {};
     vi.mocked(firebaseAuth.onAuthStateChanged).mockImplementationOnce((_auth, callback) => {

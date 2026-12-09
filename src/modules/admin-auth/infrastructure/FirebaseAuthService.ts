@@ -42,6 +42,16 @@ export class FirebaseAuthService implements IAdminAuthService {
   getCurrentUser(): RawAuthUser | null {
     return mapFirebaseUser(auth.currentUser);
   }
+
+  /**
+   * Returns a freshly minted ID token (the SDK refreshes it when close to
+   * expiry). Server Actions and /api/upload require it for every mutation.
+   */
+  async getIdToken(): Promise<string | null> {
+    const user = auth.currentUser;
+    if (!user) return null;
+    return await user.getIdToken();
+  }
 }
 
 export const firebaseAuthService = new FirebaseAuthService();

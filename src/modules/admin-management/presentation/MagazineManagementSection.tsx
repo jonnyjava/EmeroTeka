@@ -25,6 +25,7 @@ import {
   deleteAdminMagazineAction,
   getAdminThemesAction,
 } from '@/app/actions/admin';
+import { firebaseAuthService } from '@/src/modules/admin-auth/infrastructure/FirebaseAuthService';
 
 export function MagazineManagementSection() {
   const [magazines, setMagazines] = useState<MagazineAdminDTO[]>([]);
@@ -130,8 +131,9 @@ export function MagazineManagementSection() {
 
     startTransition(async () => {
       try {
+        const idToken = (await firebaseAuthService.getIdToken()) ?? '';
         if (editingMagazine) {
-          const res = await updateAdminMagazineAction(editingMagazine.id, validation.data);
+          const res = await updateAdminMagazineAction(idToken, editingMagazine.id, validation.data);
           if (res.success) {
             setSuccessMessage(`Revista "${validation.data.name}" actualizada con éxito.`);
             setIsModalOpen(false);
@@ -140,7 +142,7 @@ export function MagazineManagementSection() {
             setErrorMessage(res.error || 'Error al actualizar revista.');
           }
         } else {
-          const res = await createAdminMagazineAction(validation.data);
+          const res = await createAdminMagazineAction(idToken, validation.data);
           if (res.success) {
             setSuccessMessage(`Revista "${validation.data.name}" creada con éxito.`);
             setIsModalOpen(false);
@@ -160,7 +162,8 @@ export function MagazineManagementSection() {
     if (!deletingMagazine) return;
     startTransition(async () => {
       try {
-        const res = await deleteAdminMagazineAction(deletingMagazine.id);
+        const idToken = (await firebaseAuthService.getIdToken()) ?? '';
+        const res = await deleteAdminMagazineAction(idToken, deletingMagazine.id);
         if (res.success) {
           setSuccessMessage(`Revista "${deletingMagazine.name}" eliminada.`);
           setDeletingMagazine(null);
