@@ -22,3 +22,4 @@
 - [done] Add ThemeManagementSection tests covering token-first create/update/delete and the missing-session path.
 - [done] Reject uploads whose bytes do not match the declared image type by sniffing PNG/JPEG/GIF/WebP/AVIF signatures in /api/upload.
 - [done] Upgrade Next.js to 16.4.5 to clear the Snyk vulnerability block on deployment.
+- [done] Move GitHub Actions to checkout@v7 and setup-node@v7 so CI no longer runs on the deprecated Node 20 runner.
