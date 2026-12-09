@@ -11,6 +11,9 @@ Use this skill when writing or updating unit, repository, Server Action, or Reac
 - Tests run via `npm run test` (`vitest run`) using `vitest.config.ts` (`environment: 'jsdom'`, `globals: true`, `@` -> `./`, `setupFiles: ['./test/setup.ts']`).
 - Co-locate test files alongside the source file (`<Name>.test.ts` or `<Name>.test.tsx`).
 - When adding a new folder or module that should count toward `npm run test:coverage`, ensure its glob is listed in `coverage.include` in `vitest.config.ts`.
+- Typecheck separately with `npx tsc --noEmit` (there is no npm script for it).
+- `test/setup.ts` already polyfills `matchMedia`, `scrollIntoView` and `worker_threads`; don't re-mock them per file.
+- **Current gaps**: `ManageThemesUseCase`, `ThemeManagementSection` and `TagManagementSection` have no tests — add them when you touch those files.
 
 ## Layer-Specific Testing Recipes
 

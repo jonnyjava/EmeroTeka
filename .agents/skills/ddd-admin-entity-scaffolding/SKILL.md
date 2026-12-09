@@ -69,6 +69,8 @@ Follow the 6-layer pipeline in order so types, validation, persistence, and UI r
   }
   ```
 
+- **No server-side authorization exists yet**: these actions are publicly callable endpoints, and the only gate is the client-side `/admin` route guard. `src/lib/firebase-admin.ts` exports an unused `adminAuth`; if an action needs protection, call `adminAuth.verifyIdToken(...)` at the top of the action before invoking the use case, and don't describe it as protected until then.
+
 ### 6. Presentation Layer (`<Entity>ManagementSection.tsx`, `AdminDashboard.tsx`)
 - Mark component `'use client';` and use shared UI primitives from `@/components/ui/{button,input,badge}`.
 - **React 19 `useEffect` pattern**: Load data inside `useEffect` with an `ignore` cleanup flag and a `refreshKey` state counter to re-fetch after mutations:
@@ -99,5 +101,5 @@ Follow the 6-layer pipeline in order so types, validation, persistence, and UI r
   - Keep all admin UI copy in Spanish.
   - Use the sharp admin visual register (`rounded-none`, `#0E152E` table/top headers, `#1B275E` primary buttons, `#D2A446` gold icons/badges).
   - Add kebab-case `data-testid` attributes on section containers, create buttons, search inputs, tables, rows (`<entity>-row-${id}`), edit/delete buttons, form modals, submit buttons, and delete confirmation dialogs.
-  - If adding an image upload field, POST `FormData` (`file`) to `/api/upload` and store the returned `json.url`.
+  - If adding an image upload field, POST `FormData` (`file`) to `/api/upload` and store the returned `json.url`. Uploaded URLs point at `*.public.blob.vercel-storage.com`, a host `next.config.ts` does not allow — add it to `images.remotePatterns` before rendering the URL through `<Image>`, otherwise production throws `Invalid src prop … hostname not configured` (the `data:` URL returned in local dev hides this).
 - Register the new tab in `AdminTab` and the tab bar/panel switch inside `src/modules/admin-management/presentation/AdminDashboard.tsx`.
