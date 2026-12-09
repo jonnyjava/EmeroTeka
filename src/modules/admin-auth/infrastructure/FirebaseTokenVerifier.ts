@@ -15,7 +15,10 @@ export class FirebaseTokenVerifier implements IAdminTokenVerifier {
     }
 
     try {
-      const decoded = await adminAuth.verifyIdToken(idToken);
+      // checkRevoked=true: an already-issued token for a session that has been
+      // revoked must stop authorizing mutations immediately, not at expiry.
+      // The SDK resolves this with an Identity Toolkit account lookup.
+      const decoded = await adminAuth.verifyIdToken(idToken, true);
       return {
         uid: decoded.uid,
         email: decoded.email ?? null,
