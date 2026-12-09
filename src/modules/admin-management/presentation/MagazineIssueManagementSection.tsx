@@ -32,7 +32,7 @@ import {
   deleteAdminMagazineIssueAction,
   getAdminMagazinesAction,
 } from '@/app/actions/admin';
-import { firebaseAuthService } from '@/src/modules/admin-auth/infrastructure/FirebaseAuthService';
+import { requireAdminIdToken } from '@/src/modules/admin-auth/presentation/requireAdminIdToken';
 
 const MONTH_OPTIONS = [
   { value: 1, label: 'Enero (1)' },
@@ -155,11 +155,11 @@ export function MagazineIssueManagementSection() {
       const dataForm = new FormData();
       dataForm.append('file', file);
 
-      const idToken = await firebaseAuthService.getIdToken();
+      const idToken = await requireAdminIdToken();
 
       const res = await fetch('/api/upload', {
         method: 'POST',
-        headers: idToken ? { Authorization: `Bearer ${idToken}` } : undefined,
+        headers: { Authorization: `Bearer ${idToken}` },
         body: dataForm,
       });
       const json = await res.json();
@@ -228,7 +228,7 @@ export function MagazineIssueManagementSection() {
 
     startTransition(async () => {
       try {
-        const idToken = (await firebaseAuthService.getIdToken()) ?? '';
+        const idToken = await requireAdminIdToken();
         if (editingIssue) {
           const res = await updateAdminMagazineIssueAction(idToken, editingIssue.id, validation.data);
           if (res.success) {
@@ -259,7 +259,7 @@ export function MagazineIssueManagementSection() {
     if (!deletingIssue) return;
     startTransition(async () => {
       try {
-        const idToken = (await firebaseAuthService.getIdToken()) ?? '';
+        const idToken = await requireAdminIdToken();
         const res = await deleteAdminMagazineIssueAction(idToken, deletingIssue.id);
         if (res.success) {
           setSuccessMessage(`Edición Nº ${deletingIssue.issueNumber} eliminada.`);

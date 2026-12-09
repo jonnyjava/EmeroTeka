@@ -25,7 +25,7 @@ import {
   deleteAdminMagazineAction,
   getAdminThemesAction,
 } from '@/app/actions/admin';
-import { firebaseAuthService } from '@/src/modules/admin-auth/infrastructure/FirebaseAuthService';
+import { requireAdminIdToken } from '@/src/modules/admin-auth/presentation/requireAdminIdToken';
 
 export function MagazineManagementSection() {
   const [magazines, setMagazines] = useState<MagazineAdminDTO[]>([]);
@@ -131,7 +131,7 @@ export function MagazineManagementSection() {
 
     startTransition(async () => {
       try {
-        const idToken = (await firebaseAuthService.getIdToken()) ?? '';
+        const idToken = await requireAdminIdToken();
         if (editingMagazine) {
           const res = await updateAdminMagazineAction(idToken, editingMagazine.id, validation.data);
           if (res.success) {
@@ -162,7 +162,7 @@ export function MagazineManagementSection() {
     if (!deletingMagazine) return;
     startTransition(async () => {
       try {
-        const idToken = (await firebaseAuthService.getIdToken()) ?? '';
+        const idToken = await requireAdminIdToken();
         const res = await deleteAdminMagazineAction(idToken, deletingMagazine.id);
         if (res.success) {
           setSuccessMessage(`Revista "${deletingMagazine.name}" eliminada.`);

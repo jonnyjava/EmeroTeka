@@ -37,7 +37,7 @@ import {
   updateAdminThemeAction,
   deleteAdminThemeAction,
 } from '@/app/actions/admin';
-import { firebaseAuthService } from '@/src/modules/admin-auth/infrastructure/FirebaseAuthService';
+import { requireAdminIdToken } from '@/src/modules/admin-auth/presentation/requireAdminIdToken';
 
 const AVAILABLE_ICONS = [
   { name: 'Compass', icon: Compass },
@@ -132,7 +132,7 @@ export function ThemeManagementSection() {
 
     startTransition(async () => {
       try {
-        const idToken = (await firebaseAuthService.getIdToken()) ?? '';
+        const idToken = await requireAdminIdToken();
         if (editingTheme) {
           const res = await updateAdminThemeAction(idToken, editingTheme.id, validation.data);
           if (res.success) {
@@ -162,7 +162,7 @@ export function ThemeManagementSection() {
     if (!deletingTheme) return;
     startTransition(async () => {
       try {
-        const idToken = (await firebaseAuthService.getIdToken()) ?? '';
+        const idToken = await requireAdminIdToken();
         const res = await deleteAdminThemeAction(idToken, deletingTheme.id);
         if (res.success) {
           setSuccessMessage(`Tema "${deletingTheme.name}" eliminado.`);

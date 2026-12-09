@@ -69,7 +69,7 @@ Follow the 6-layer pipeline in order so types, validation, persistence, and UI r
   }
   ```
 
-- **Every mutation must verify the caller**: take `idToken: string` as the first parameter and call `await verifyAdminTokenUseCase.execute(idToken)` (the composition root wires `VerifyAdminTokenUseCase` + `FirebaseTokenVerifier`) before invoking the use case. Keep it inside the existing `try/catch` so a failed verification returns `{ success: false, error }` instead of throwing. Read/`get*` actions stay open because the catalog data is public. Client sections mint the token with `firebaseAuthService.getIdToken()` and pass it first.
+- **Every mutation must verify the caller**: take `idToken: string` as the first parameter and call `await verifyAdminTokenUseCase.execute(idToken)` (the composition root wires `VerifyAdminTokenUseCase` + `FirebaseTokenVerifier`, which verifies with `checkRevoked: true`) before invoking the use case. Keep it inside the existing `try/catch` so a failed verification returns `{ success: false, error }` instead of throwing. Read/`get*` actions stay open because the catalog data is public. Client sections call `await requireAdminIdToken()` (`src/modules/admin-auth/presentation/`) and pass the result first; it throws a user-facing error when no admin is signed in, so no action runs with an empty token.
 
 ### 6. Presentation Layer (`<Entity>ManagementSection.tsx`, `AdminDashboard.tsx`)
 - Mark component `'use client';` and use shared UI primitives from `@/components/ui/{button,input,badge}`.

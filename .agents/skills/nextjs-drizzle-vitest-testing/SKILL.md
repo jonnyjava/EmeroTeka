@@ -13,7 +13,7 @@ Use this skill when writing or updating unit, repository, Server Action, or Reac
 - When adding a new folder or module that should count toward `npm run test:coverage`, ensure its glob is listed in `coverage.include` in `vitest.config.ts`.
 - Typecheck separately with `npx tsc --noEmit` (there is no npm script for it).
 - `test/setup.ts` already polyfills `matchMedia`, `scrollIntoView` and `worker_threads`; don't re-mock them per file.
-- **Current gaps**: `ManageThemesUseCase`, `ThemeManagementSection` and `TagManagementSection` have no tests — add them when you touch those files.
+- **Current gaps**: `ManageThemesUseCase` and `TagManagementSection` have no tests — add them when you touch those files.
 
 ### 6. Route Handler Tests (`app/api/**/route.test.ts`)
 - Mark the file `// @vitest-environment node`; `test/setup.ts` skips its DOM polyfills when `window` is undefined. Under jsdom, undici's multipart parser rejects jsdom `File` objects, so `request.formData()` fails with a 500.
@@ -72,4 +72,12 @@ Use this skill when writing or updating unit, repository, Server Action, or Reac
   ```
 - **Debounced inputs** (such as the 250ms search debounce in `TravelCatalogApp.tsx`): wrap timer advances in `vi.useFakeTimers()` + `await act(async () => { vi.advanceTimersByTime(300); })`, and restore with `vi.useRealTimers()`.
 - **Async initial `useEffect` loads**: await rendered table/rows with `await waitFor(...)` or `await screen.findByTestId(...)` before firing create/edit/delete clicks.
+- **Admin sections need a Firebase token mock**: they call `requireAdminIdToken()`, so mock the service with `vi.hoisted` when a test has to change the result between cases:
+  ```ts
+  const { getIdTokenMock } = vi.hoisted(() => ({ getIdTokenMock: vi.fn() }));
+  vi.mock('@/src/modules/admin-auth/infrastructure/FirebaseAuthService', () => ({
+    firebaseAuthService: { getIdToken: getIdTokenMock },
+  }));
+  ```
+  Assert mutations are called with the token first (`toHaveBeenCalledWith('test-token', ...)`), and cover `getIdToken` resolving `null`: the section must show `Sesión no válida…` and call no action.
 - Prefer `screen.getByTestId(...)`, `screen.getByRole(...)`, and `screen.getByLabelText(...)` matching existing `data-testid` attributes.

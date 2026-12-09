@@ -33,7 +33,7 @@ import {
   updateAdminArticleAction,
   deleteAdminArticleAction,
 } from '@/app/actions/admin';
-import { firebaseAuthService } from '@/src/modules/admin-auth/infrastructure/FirebaseAuthService';
+import { requireAdminIdToken } from '@/src/modules/admin-auth/presentation/requireAdminIdToken';
 
 export function ArticleManagementSection() {
   const [articles, setArticles] = useState<ArticleAdminDTO[]>([]);
@@ -293,7 +293,7 @@ export function ArticleManagementSection() {
 
     startTransition(async () => {
       try {
-        const idToken = (await firebaseAuthService.getIdToken()) ?? '';
+        const idToken = await requireAdminIdToken();
         if (editingArticle) {
           const res = await updateAdminArticleAction(idToken, editingArticle.id, validation.data);
           if (res.success) {
@@ -323,7 +323,7 @@ export function ArticleManagementSection() {
     if (!deletingArticle) return;
     startTransition(async () => {
       try {
-        const idToken = (await firebaseAuthService.getIdToken()) ?? '';
+        const idToken = await requireAdminIdToken();
         const res = await deleteAdminArticleAction(idToken, deletingArticle.id);
         if (res.success) {
           setSuccessMessage(`Artículo "${deletingArticle.title}" eliminado.`);

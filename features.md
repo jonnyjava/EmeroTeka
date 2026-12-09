@@ -17,3 +17,6 @@
 - [done] Replace the stale .env.example with the PostgreSQL and Vercel Blob variables the app actually reads.
 - [done] Remove the duplicate bun.lock and the legacy .eslintrc.json; keep package-lock.json as the single lockfile.
 - [done] Fix the corrupted Spanish validation message for the article synopsis length.
+- [done] Reject revoked Firebase sessions on every admin mutation and upload by verifying tokens with checkRevoked enabled.
+- [done] Fail fast in the admin sections when no ID token can be minted (requireAdminIdToken) instead of calling the action with an empty token.
+- [done] Add ThemeManagementSection tests covering token-first create/update/delete and the missing-session path.
