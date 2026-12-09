@@ -12,3 +12,13 @@
 - [done] In the admin page add a new tab to manage the"Theme" entity. The icon must be selected with a visual icon selector. 
 - [done] Add a new attribute to the Magazine entity to reference the Theme created in the previous step, it's mandatory. 
 - [done] In the homepage in the MagazineShowcase component show the badge in each Magazine with the Theme
+- [done] Require a server-verified admin Firebase ID token for every admin mutation and for /api/upload; read-only actions stay public.
+- [done] Validate uploads server-side: 5 MB limit, image MIME allowlist, timestamped sanitized object names, Bearer token required.
+- [done] Replace the stale .env.example with the PostgreSQL and Vercel Blob variables the app actually reads.
+- [done] Remove the duplicate bun.lock and the legacy .eslintrc.json; keep package-lock.json as the single lockfile.
+- [done] Fix the corrupted Spanish validation message for the article synopsis length.
+- [done] Reject revoked Firebase sessions on every admin mutation and upload by verifying tokens with checkRevoked enabled.
+- [done] Fail fast in the admin sections when no ID token can be minted (requireAdminIdToken) instead of calling the action with an empty token.
+- [done] Add ThemeManagementSection tests covering token-first create/update/delete and the missing-session path.
+- [done] Reject uploads whose bytes do not match the declared image type by sniffing PNG/JPEG/GIF/WebP/AVIF signatures in /api/upload.
+- [done] Upgrade Next.js to 16.4.5 to clear the Snyk vulnerability block on deployment.

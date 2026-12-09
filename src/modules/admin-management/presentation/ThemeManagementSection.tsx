@@ -37,6 +37,7 @@ import {
   updateAdminThemeAction,
   deleteAdminThemeAction,
 } from '@/app/actions/admin';
+import { requireAdminIdToken } from '@/src/modules/admin-auth/presentation/requireAdminIdToken';
 
 const AVAILABLE_ICONS = [
   { name: 'Compass', icon: Compass },
@@ -131,8 +132,9 @@ export function ThemeManagementSection() {
 
     startTransition(async () => {
       try {
+        const idToken = await requireAdminIdToken();
         if (editingTheme) {
-          const res = await updateAdminThemeAction(editingTheme.id, validation.data);
+          const res = await updateAdminThemeAction(idToken, editingTheme.id, validation.data);
           if (res.success) {
             setSuccessMessage(`Tema "${validation.data.name}" actualizado con éxito.`);
             setIsModalOpen(false);
@@ -141,7 +143,7 @@ export function ThemeManagementSection() {
             setErrorMessage(res.error || 'Error al actualizar tema.');
           }
         } else {
-          const res = await createAdminThemeAction(validation.data);
+          const res = await createAdminThemeAction(idToken, validation.data);
           if (res.success) {
             setSuccessMessage(`Tema "${validation.data.name}" creado con éxito.`);
             setIsModalOpen(false);
@@ -160,7 +162,8 @@ export function ThemeManagementSection() {
     if (!deletingTheme) return;
     startTransition(async () => {
       try {
-        const res = await deleteAdminThemeAction(deletingTheme.id);
+        const idToken = await requireAdminIdToken();
+        const res = await deleteAdminThemeAction(idToken, deletingTheme.id);
         if (res.success) {
           setSuccessMessage(`Tema "${deletingTheme.name}" eliminado.`);
           setDeletingTheme(null);

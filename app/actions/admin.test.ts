@@ -14,10 +14,23 @@ import { ManageMagazinesUseCase } from '@/src/modules/admin-management/applicati
 import { ManageArticlesUseCase } from '@/src/modules/admin-management/application/ManageArticlesUseCase';
 import { MagazineAdminDTO } from '@/src/modules/admin-management/domain/MagazineAdminEntity';
 import { ArticleAdminDTO, MagazineIssueOptionDTO } from '@/src/modules/admin-management/domain/ArticleAdminEntity';
+import { VerifyAdminTokenUseCase } from '@/src/modules/admin-auth/application/VerifyAdminTokenUseCase';
+import {
+  AdminUser,
+  UnauthenticatedAdminError,
+} from '@/src/modules/admin-auth/domain/AdminUser';
+
+const ADMIN_USER: AdminUser = {
+  uid: 'uid_admin',
+  email: 'jonnyjava.net@gmail.com',
+};
+
+const ADMIN_TOKEN = 'test-id-token';
 
 describe('Server Actions: admin.ts', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.restoreAllMocks();
+    vi.spyOn(VerifyAdminTokenUseCase.prototype, 'execute').mockResolvedValue(ADMIN_USER);
   });
 
   describe('Magazines Actions', () => {
@@ -42,7 +55,7 @@ describe('Server Actions: admin.ts', () => {
       const created = { id: 2, name: 'Geo' };
       vi.spyOn(ManageMagazinesUseCase.prototype, 'create').mockResolvedValueOnce(created as unknown as MagazineAdminDTO);
 
-      const res = await createAdminMagazineAction({ name: 'Geo' });
+      const res = await createAdminMagazineAction(ADMIN_TOKEN, { name: 'Geo' });
       expect(res.success).toBe(true);
       expect(res.data).toEqual(created);
     });
@@ -51,7 +64,7 @@ describe('Server Actions: admin.ts', () => {
       const updated = { id: 3, name: 'Altair' };
       vi.spyOn(ManageMagazinesUseCase.prototype, 'update').mockResolvedValueOnce(updated as unknown as MagazineAdminDTO);
 
-      const res = await updateAdminMagazineAction(3, { name: 'Altair' });
+      const res = await updateAdminMagazineAction(ADMIN_TOKEN, 3, { name: 'Altair' });
       expect(res.success).toBe(true);
       expect(res.data).toEqual(updated);
     });
@@ -59,7 +72,7 @@ describe('Server Actions: admin.ts', () => {
     it('deleteAdminMagazineAction deletes magazine successfully', async () => {
       vi.spyOn(ManageMagazinesUseCase.prototype, 'delete').mockResolvedValueOnce(true);
 
-      const res = await deleteAdminMagazineAction(4);
+      const res = await deleteAdminMagazineAction(ADMIN_TOKEN, 4);
       expect(res.success).toBe(true);
       expect(res.data).toBe(true);
     });
@@ -88,7 +101,7 @@ describe('Server Actions: admin.ts', () => {
       const created = { id: 20, title: 'Petra' };
       vi.spyOn(ManageArticlesUseCase.prototype, 'create').mockResolvedValueOnce(created as unknown as ArticleAdminDTO);
 
-      const res = await createAdminArticleAction({ title: 'Petra' });
+      const res = await createAdminArticleAction(ADMIN_TOKEN, { title: 'Petra' });
       expect(res.success).toBe(true);
       expect(res.data).toEqual(created);
     });
@@ -97,7 +110,7 @@ describe('Server Actions: admin.ts', () => {
       const updated = { id: 20, title: 'Petra Edit' };
       vi.spyOn(ManageArticlesUseCase.prototype, 'update').mockResolvedValueOnce(updated as unknown as ArticleAdminDTO);
 
-      const res = await updateAdminArticleAction(20, { title: 'Petra Edit' });
+      const res = await updateAdminArticleAction(ADMIN_TOKEN, 20, { title: 'Petra Edit' });
       expect(res.success).toBe(true);
       expect(res.data).toEqual(updated);
     });
@@ -105,9 +118,35 @@ describe('Server Actions: admin.ts', () => {
     it('deleteAdminArticleAction deletes article successfully', async () => {
       vi.spyOn(ManageArticlesUseCase.prototype, 'delete').mockResolvedValueOnce(true);
 
-      const res = await deleteAdminArticleAction(20);
+      const res = await deleteAdminArticleAction(ADMIN_TOKEN, 20);
       expect(res.success).toBe(true);
       expect(res.data).toBe(true);
+    });
+  });
+
+  describe('Authorization guard', () => {
+    it('rejects a mutation when the session cannot be verified', async () => {
+      vi.mocked(VerifyAdminTokenUseCase.prototype.execute).mockRejectedValueOnce(
+        new UnauthenticatedAdminError()
+      );
+      const createSpy = vi.spyOn(ManageMagazinesUseCase.prototype, 'create');
+
+      const res = await createAdminMagazineAction('', { name: 'Geo' });
+
+      expect(res.success).toBe(false);
+      expect(res.error).toContain('Authentication required');
+      expect(createSpy).not.toHaveBeenCalled();
+    });
+
+    it('verifies the token before delegating to the use case', async () => {
+      const created = { id: 5, name: 'Altair' };
+      vi.spyOn(ManageMagazinesUseCase.prototype, 'create').mockResolvedValueOnce(
+        created as unknown as MagazineAdminDTO
+      );
+
+      await createAdminMagazineAction(ADMIN_TOKEN, { name: 'Altair' });
+
+      expect(VerifyAdminTokenUseCase.prototype.execute).toHaveBeenCalledWith(ADMIN_TOKEN);
     });
   });
 });

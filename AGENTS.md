@@ -8,7 +8,7 @@ Guidelines for coding agents working in this repository (**Catálogo de Revistas
 
 A Next.js App Router web application for indexing, searching, and administering a catalog of travel magazine issues and articles.
 
-- **Framework**: Next.js `16.4.1` (App Router, `output: 'standalone'`, React `19.2.1`, TypeScript `5.9.3`)
+- **Framework**: Next.js `16.4.5` (App Router, `output: 'standalone'`, React `19.2.1`, TypeScript `5.9.3`)
 - **Database & ORM**: PostgreSQL (`pg`) + Drizzle ORM (`drizzle-orm/node-postgres`, `drizzle-kit push`)
 - **Validation**: Zod (`4.6.6`, pinned in `package.json` `overrides`)
 - **Authentication**: Firebase Client Auth (Google Sign-In) with an email allowlist for `/admin` (`firebase` + `firebase-admin` configured via `firebase-applet-config.json`)
@@ -16,17 +16,17 @@ A Next.js App Router web application for indexing, searching, and administering 
 - **Styling & UI**: Tailwind CSS v4 (`@import "tailwindcss";` + `@theme` in `app/globals.css`), `class-variance-authority`, `clsx`, `tailwind-merge`, `lucide-react`
 - **Testing & Quality**: Vitest (`^2.1.8`) + `jsdom` + `@testing-library/react` + `@vitest/coverage-v8`; ESLint `9.39.1` (`eslint-config-next 16.0.8`)
 - **Node.js**: `engines.node >=22.0.0`, `app/.nvmrc` = `22`, CI runs Node `22`. `.npmrc` sets `legacy-peer-deps=true`.
-- **Dead weight from the AI Studio template — do not build on it**: `@google/genai` is installed and never imported; `motion` is installed and listed in `next.config.ts` `transpilePackages` but imported nowhere; the `users` table is unused; `src/assets/images/*` is unreferenced; `.eslintrc.json` is a dead duplicate of `eslint.config.mjs` (deleting it is safe, adding rules there is not); `LocationSearchBar.tsx` and `AdminBlankCanvas.tsx` are superseded and imported by nothing.
+- **Dead weight from the AI Studio template — do not build on it**: `@google/genai` is installed and never imported; `motion` is installed and listed in `next.config.ts` `transpilePackages` but imported nowhere; the `users` table is unused; `src/assets/images/*` is unreferenced; `LocationSearchBar.tsx` and `AdminBlankCanvas.tsx` are superseded and imported by nothing.
 
 ---
 
 ## 2. Local Setup & Environment
 
-- **Install**: Node 22 (`app/.nvmrc`) + `npm ci`. npm is the source of truth: a `bun.lock` exists, but CI, the scripts and this doc all assume npm — don't add a second lockfile or resolve dependencies with bun.
+- **Install**: Node 22 (`app/.nvmrc`) + `npm ci`. npm is the source of truth: `package-lock.json` is the only committed lockfile — don't add a second one or resolve dependencies with another package manager.
 - **Database**: export a connection string (`EMEROTK_POSTGRES_URL` is first in precedence) or the split `SQL_HOST` / `SQL_USER` / `SQL_PASSWORD` / `SQL_DB_NAME` set. The full alias order, the conditional SSL rule and the split-credential divergence live in `.agents/skills/drizzle-postgres-resilience/SKILL.md`. `src/db/index.ts` relies on Next's env loading; `src/db/drizzle.config.ts` calls `dotenv.config()` because it runs outside Next.
 - **Firebase**: `firebase-applet-config.json` is committed and is both the client SDK config and the Admin SDK `projectId` source (a Firebase web config is public by design). Admin membership is code, not config: `AUTHORIZED_ADMIN_EMAILS` in `src/modules/admin-auth/domain/AdminUser.ts`.
 - **Blob uploads**: `BLOB_READ_WRITE_TOKEN` is optional — without it `/api/upload` returns a base64 `data:` URL, which is fine for local dev and not for production.
-- **`.env.example` is stale**: it documents `GEMINI_API_KEY` and `APP_URL`, neither of which the app reads. `.env*` is gitignored except that file; never commit real secrets.
+- **`.env.example` documents the supported variables**: the PostgreSQL connection string (or split credentials) and `BLOB_READ_WRITE_TOKEN`. Firebase needs no env vars. `.env*` is gitignored except that file; never commit real secrets.
 
 ---
 
@@ -40,7 +40,7 @@ app/                              # Next.js App Router entry points & Server Act
     search.ts                     # 'use server' search/catalog actions & composition root for travel-catalog
     search.test.ts
   admin/page.tsx                  # Admin route (/admin), robots noindex/nofollow, mounts AdminRouteGuard
-  api/upload/route.ts             # POST multipart image upload (Vercel Blob or base64 fallback)
+  api/upload/route.ts             # POST multipart image upload; requires an admin Bearer token (Vercel Blob or base64 fallback)
   globals.css                     # Tailwind v4 import, @theme typography & color tokens
   global-error.tsx                # Global error boundary (force-dynamic)
   layout.tsx                      # RootLayout (lang="es", Google Fonts, metadata)
@@ -55,7 +55,7 @@ src/
     schema.ts                     # Tables & Drizzle relations
   lib/
     firebase.ts                   # Client Firebase app/auth/GoogleAuthProvider (SSR-guarded)
-    firebase-admin.ts             # Server Firebase Admin SDK initialization
+    firebase-admin.ts             # Server Firebase Admin SDK initialization (used for ID token verification)
   modules/                        # Modular DDD / Clean Architecture bounded contexts
     travel-catalog/
       domain/                     # Rich entities (Article, MagazineIssue), repository interface (IArticleRepository)
@@ -66,8 +66,8 @@ src/
                                   # (+ legacy LocationSearchBar.tsx)
     admin-auth/
       domain/                     # AUTHORIZED_ADMIN_EMAILS, AdminUserSchema, custom error classes
-      application/                # VerifyAdminAuthorizationUseCase
-      infrastructure/             # IAdminAuthService, FirebaseAuthService
+      application/                # VerifyAdminAuthorizationUseCase (client), VerifyAdminTokenUseCase (server)
+      infrastructure/             # IAdminAuthService, FirebaseAuthService, IAdminTokenVerifier, FirebaseTokenVerifier
       presentation/               # useAdminAuth hook, AdminRouteGuard, AdminLoginPage (+ legacy AdminBlankCanvas.tsx)
     admin-management/
       domain/                     # Zod InputSchemas & AdminDTOs (Theme, Magazine, MagazineIssue, Article)
@@ -146,8 +146,9 @@ Key invariants:
 
 - **Admin Guard (`/admin`)**: `app/admin/page.tsx` sets `robots: { index: false, follow: false }` and mounts `AdminRouteGuard`. Keep `/admin` unlinked from public navigation (`CatalogHeader.tsx`, `TravelCatalogApp.tsx`).
 - **Allowlist & SSR guard**: `VerifyAdminAuthorizationUseCase` restricts access to `AUTHORIZED_ADMIN_EMAILS` (`src/modules/admin-auth/domain/AdminUser.ts`). `src/lib/firebase.ts` guards `getAuth` and `GoogleAuthProvider` behind `typeof window !== 'undefined'`.
-- **Server-side authorization is not implemented**: Server Actions in `app/actions/admin.ts` are publicly callable POST endpoints, and `/api/upload` accepts anonymous uploads. The only gate today is the client-side `/admin` route guard, so treat every action and the upload route as unauthenticated. `src/lib/firebase-admin.ts` exports an unused `adminAuth`: when a mutation needs protection, verify the caller's Firebase ID token there, before the use case runs, and don't describe an action as protected until it does.
+- **Server-side authorization**: mutations in `app/actions/admin.ts` take `idToken` as their first argument and call `VerifyAdminTokenUseCase` (`FirebaseTokenVerifier` → `adminAuth.verifyIdToken(token, true)` → `AUTHORIZED_ADMIN_EMAILS`) before touching data; `POST /api/upload` does the same with `Authorization: Bearer <token>`. `checkRevoked: true` means a revoked session stops authorizing immediately, at the cost of an Identity Toolkit account lookup per call. Client components mint a fresh token per call with `requireAdminIdToken()`, which wraps `firebaseAuthService.getIdToken()` and throws a Spanish session error when nobody is signed in. Read actions stay open because the catalog data they return is public — do not describe them as protected.
 - **Image host allowlist**: `next.config.ts` restricts `images.remotePatterns` to `https://picsum.photos/**`, with `referrerPolicy="no-referrer"` on `<Image>` tags rendering uploaded/external URLs. Any other host — notably the Vercel Blob URLs (`https://<store>.public.blob.vercel-storage.com/**`) that `/api/upload` returns — throws `Invalid src prop … hostname not configured` at render time, before `onError` can fire. Adding a host is a `next.config.ts` change; base64 `data:` URLs bypass the optimizer, which is why the dev fallback appears to work.
+- **Upload limits**: the route accepts JPEG, PNG, WebP, GIF and AVIF up to 5 MB, sniffs the magic bytes and rejects files whose content does not match the declared type, then prefixes the client-supplied filename with a timestamp after stripping path separators. Extend `ALLOWED_MIME_TYPES` / `MAX_FILE_SIZE_BYTES` and `detectImageType` in `app/api/upload/route.ts` rather than validating only in the UI.
 
 ---
 

@@ -12,6 +12,8 @@ import {
   MagazineIssueOptionDTO,
 } from '@/src/modules/admin-management/domain/ArticleAdminEntity';
 import { ThemeAdminDTO } from '@/src/modules/admin-management/domain/ThemeAdminEntity';
+import { VerifyAdminTokenUseCase } from '@/src/modules/admin-auth/application/VerifyAdminTokenUseCase';
+import { FirebaseTokenVerifier } from '@/src/modules/admin-auth/infrastructure/FirebaseTokenVerifier';
 
 // Composition root for Admin Management Server Actions
 const adminRepository = new PostgresAdminManagementRepository();
@@ -19,6 +21,13 @@ const manageMagazinesUseCase = new ManageMagazinesUseCase(adminRepository);
 const manageMagazineIssuesUseCase = new ManageMagazineIssuesUseCase(adminRepository);
 const manageArticlesUseCase = new ManageArticlesUseCase(adminRepository);
 const manageThemesUseCase = new ManageThemesUseCase(adminRepository);
+
+// Server-side authorization: every mutation verifies the caller's Firebase ID token.
+const verifyAdminTokenUseCase = new VerifyAdminTokenUseCase(new FirebaseTokenVerifier());
+
+async function assertAdminSession(idToken: string): Promise<void> {
+  await verifyAdminTokenUseCase.execute(idToken);
+}
 
 export interface ServerActionResponse<T> {
   success: boolean;
@@ -42,9 +51,11 @@ export async function getAdminThemesAction(
 }
 
 export async function createAdminThemeAction(
+  idToken: string,
   input: unknown
 ): Promise<ServerActionResponse<ThemeAdminDTO>> {
   try {
+    await assertAdminSession(idToken);
     const data = await manageThemesUseCase.create(input);
     return { success: true, data };
   } catch (error: unknown) {
@@ -55,10 +66,12 @@ export async function createAdminThemeAction(
 }
 
 export async function updateAdminThemeAction(
+  idToken: string,
   id: number,
   input: unknown
 ): Promise<ServerActionResponse<ThemeAdminDTO>> {
   try {
+    await assertAdminSession(idToken);
     const data = await manageThemesUseCase.update(id, input);
     return { success: true, data };
   } catch (error: unknown) {
@@ -69,9 +82,11 @@ export async function updateAdminThemeAction(
 }
 
 export async function deleteAdminThemeAction(
+  idToken: string,
   id: number
 ): Promise<ServerActionResponse<boolean>> {
   try {
+    await assertAdminSession(idToken);
     const success = await manageThemesUseCase.delete(id);
     return { success: true, data: success };
   } catch (error: unknown) {
@@ -110,9 +125,11 @@ export async function getAdminMagazinesAction(
 }
 
 export async function createAdminMagazineAction(
+  idToken: string,
   input: unknown
 ): Promise<ServerActionResponse<MagazineAdminDTO>> {
   try {
+    await assertAdminSession(idToken);
     const data = await manageMagazinesUseCase.create(input);
     return { success: true, data };
   } catch (error: unknown) {
@@ -123,10 +140,12 @@ export async function createAdminMagazineAction(
 }
 
 export async function updateAdminMagazineAction(
+  idToken: string,
   id: number,
   input: unknown
 ): Promise<ServerActionResponse<MagazineAdminDTO>> {
   try {
+    await assertAdminSession(idToken);
     const data = await manageMagazinesUseCase.update(id, input);
     return { success: true, data };
   } catch (error: unknown) {
@@ -137,9 +156,11 @@ export async function updateAdminMagazineAction(
 }
 
 export async function deleteAdminMagazineAction(
+  idToken: string,
   id: number
 ): Promise<ServerActionResponse<boolean>> {
   try {
+    await assertAdminSession(idToken);
     const success = await manageMagazinesUseCase.delete(id);
     return { success: true, data: success };
   } catch (error: unknown) {
@@ -166,9 +187,11 @@ export async function getAdminMagazineIssuesAction(filter?: {
 }
 
 export async function createAdminMagazineIssueAction(
+  idToken: string,
   input: unknown
 ): Promise<ServerActionResponse<MagazineIssueAdminDTO>> {
   try {
+    await assertAdminSession(idToken);
     const data = await manageMagazineIssuesUseCase.create(input);
     return { success: true, data };
   } catch (error: unknown) {
@@ -179,10 +202,12 @@ export async function createAdminMagazineIssueAction(
 }
 
 export async function updateAdminMagazineIssueAction(
+  idToken: string,
   id: number,
   input: unknown
 ): Promise<ServerActionResponse<MagazineIssueAdminDTO>> {
   try {
+    await assertAdminSession(idToken);
     const data = await manageMagazineIssuesUseCase.update(id, input);
     return { success: true, data };
   } catch (error: unknown) {
@@ -193,9 +218,11 @@ export async function updateAdminMagazineIssueAction(
 }
 
 export async function deleteAdminMagazineIssueAction(
+  idToken: string,
   id: number
 ): Promise<ServerActionResponse<boolean>> {
   try {
+    await assertAdminSession(idToken);
     const success = await manageMagazineIssuesUseCase.delete(id);
     return { success: true, data: success };
   } catch (error: unknown) {
@@ -235,9 +262,11 @@ export async function getAdminIssueOptionsAction(): Promise<
 }
 
 export async function createAdminArticleAction(
+  idToken: string,
   input: unknown
 ): Promise<ServerActionResponse<ArticleAdminDTO>> {
   try {
+    await assertAdminSession(idToken);
     const data = await manageArticlesUseCase.create(input);
     return { success: true, data };
   } catch (error: unknown) {
@@ -248,10 +277,12 @@ export async function createAdminArticleAction(
 }
 
 export async function updateAdminArticleAction(
+  idToken: string,
   id: number,
   input: unknown
 ): Promise<ServerActionResponse<ArticleAdminDTO>> {
   try {
+    await assertAdminSession(idToken);
     const data = await manageArticlesUseCase.update(id, input);
     return { success: true, data };
   } catch (error: unknown) {
@@ -262,9 +293,11 @@ export async function updateAdminArticleAction(
 }
 
 export async function deleteAdminArticleAction(
+  idToken: string,
   id: number
 ): Promise<ServerActionResponse<boolean>> {
   try {
+    await assertAdminSession(idToken);
     const success = await manageArticlesUseCase.delete(id);
     return { success: true, data: success };
   } catch (error: unknown) {
