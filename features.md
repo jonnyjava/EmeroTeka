@@ -21,3 +21,4 @@
 - [done] Fail fast in the admin sections when no ID token can be minted (requireAdminIdToken) instead of calling the action with an empty token.
 - [done] Add ThemeManagementSection tests covering token-first create/update/delete and the missing-session path.
 - [done] Reject uploads whose bytes do not match the declared image type by sniffing PNG/JPEG/GIF/WebP/AVIF signatures in /api/upload.
+- [done] Upgrade Next.js to 16.4.5 to clear the Snyk vulnerability block on deployment.

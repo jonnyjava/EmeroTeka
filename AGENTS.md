@@ -8,7 +8,7 @@ Guidelines for coding agents working in this repository (**Catálogo de Revistas
 
 A Next.js App Router web application for indexing, searching, and administering a catalog of travel magazine issues and articles.
 
-- **Framework**: Next.js `16.4.1` (App Router, `output: 'standalone'`, React `19.2.1`, TypeScript `5.9.3`)
+- **Framework**: Next.js `16.4.5` (App Router, `output: 'standalone'`, React `19.2.1`, TypeScript `5.9.3`)
 - **Database & ORM**: PostgreSQL (`pg`) + Drizzle ORM (`drizzle-orm/node-postgres`, `drizzle-kit push`)
 - **Validation**: Zod (`4.6.6`, pinned in `package.json` `overrides`)
 - **Authentication**: Firebase Client Auth (Google Sign-In) with an email allowlist for `/admin` (`firebase` + `firebase-admin` configured via `firebase-applet-config.json`)
