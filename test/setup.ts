@@ -15,23 +15,26 @@ if (globalObj.webidl?.util && typeof globalObj.webidl.util.markAsUncloneable !==
   globalObj.webidl.util.markAsUncloneable = () => {};
 }
 
-// Polyfill window.matchMedia for jsdom
-Object.defineProperty(window, 'matchMedia', {
-  writable: true,
-  value: (query: string) => ({
-    matches: false,
-    media: query,
-    onchange: null,
-    addListener: () => {},
-    removeListener: () => {},
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    dispatchEvent: () => false,
-  }),
-});
+// DOM-only polyfills: skipped when a test file opts into the node environment
+if (typeof window !== 'undefined') {
+  // Polyfill window.matchMedia for jsdom
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    value: (query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }),
+  });
 
-// Polyfill window.scrollTo
-window.scrollTo = () => {};
+  // Polyfill window.scrollTo
+  window.scrollTo = () => {};
 
-// Polyfill scrollIntoView on HTMLElement in jsdom
-window.HTMLElement.prototype.scrollIntoView = function () {};
+  // Polyfill scrollIntoView on HTMLElement in jsdom
+  window.HTMLElement.prototype.scrollIntoView = function () {};
+}
