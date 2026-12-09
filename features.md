@@ -12,3 +12,8 @@
 - [done] In the admin page add a new tab to manage the"Theme" entity. The icon must be selected with a visual icon selector. 
 - [done] Add a new attribute to the Magazine entity to reference the Theme created in the previous step, it's mandatory. 
 - [done] In the homepage in the MagazineShowcase component show the badge in each Magazine with the Theme
+- [done] Require a server-verified admin Firebase ID token for every admin mutation and for /api/upload; read-only actions stay public.
+- [done] Validate uploads server-side: 5 MB limit, image MIME allowlist, timestamped sanitized object names, Bearer token required.
+- [done] Replace the stale .env.example with the PostgreSQL and Vercel Blob variables the app actually reads.
+- [done] Remove the duplicate bun.lock and the legacy .eslintrc.json; keep package-lock.json as the single lockfile.
+- [done] Fix the corrupted Spanish validation message for the article synopsis length.

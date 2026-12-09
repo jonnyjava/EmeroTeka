@@ -15,6 +15,11 @@ Use this skill when writing or updating unit, repository, Server Action, or Reac
 - `test/setup.ts` already polyfills `matchMedia`, `scrollIntoView` and `worker_threads`; don't re-mock them per file.
 - **Current gaps**: `ManageThemesUseCase`, `ThemeManagementSection` and `TagManagementSection` have no tests — add them when you touch those files.
 
+### 6. Route Handler Tests (`app/api/**/route.test.ts`)
+- Mark the file `// @vitest-environment node`; `test/setup.ts` skips its DOM polyfills when `window` is undefined. Under jsdom, undici's multipart parser rejects jsdom `File` objects, so `request.formData()` fails with a 500.
+- Build the multipart body by hand (boundary + `Content-Disposition` / `Content-Type` parts) and set `content-type: multipart/form-data; boundary=…`; passing a `FormData` instance as `body` does not serialize reliably in that setup.
+- Mock `@vercel/blob` and `@/src/modules/admin-auth/infrastructure/FirebaseTokenVerifier` rather than booting the real Firebase Admin SDK, and assert the sanitized object name passed to `put()`.
+
 ## Layer-Specific Testing Recipes
 
 ### 1. Domain & Zod Validation Tests (`domain/*.test.ts`)
