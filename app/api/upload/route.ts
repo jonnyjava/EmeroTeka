@@ -28,6 +28,46 @@ function sanitizeFileName(name: string): string {
   return (safe || 'upload').slice(0, 120);
 }
 
+const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+
+function startsWithAscii(bytes: Uint8Array, offset: number, ascii: string): boolean {
+  if (bytes.length < offset + ascii.length) return false;
+  for (let i = 0; i < ascii.length; i += 1) {
+    if (bytes[offset + i] !== ascii.charCodeAt(i)) return false;
+  }
+  return true;
+}
+
+/**
+ * Sniffs the real image format from the leading bytes. The browser-supplied
+ * file.type is only a claim, so a text file renamed to .png must not be
+ * stored as a cover.
+ */
+function detectImageType(bytes: Uint8Array): string | null {
+  if (PNG_SIGNATURE.every((byte, index) => bytes[index] === byte)) return 'image/png';
+
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return 'image/jpeg';
+  }
+
+  if (startsWithAscii(bytes, 0, 'GIF87a') || startsWithAscii(bytes, 0, 'GIF89a')) {
+    return 'image/gif';
+  }
+
+  if (startsWithAscii(bytes, 0, 'RIFF') && startsWithAscii(bytes, 8, 'WEBP')) {
+    return 'image/webp';
+  }
+
+  if (
+    startsWithAscii(bytes, 4, 'ftyp') &&
+    (startsWithAscii(bytes, 8, 'avif') || startsWithAscii(bytes, 8, 'avis'))
+  ) {
+    return 'image/avif';
+  }
+
+  return null;
+}
+
 export async function POST(req: NextRequest) {
   try {
     try {
@@ -74,19 +114,36 @@ export async function POST(req: NextRequest) {
     }
 
     const uploadName = `${Date.now()}-${sanitizeFileName(file.name)}`;
+    const bytes = new Uint8Array(await file.arrayBuffer());
+
+    const detectedType = detectImageType(bytes);
+    if (!detectedType) {
+      return NextResponse.json(
+        { success: false, error: 'El archivo no es una imagen válida.' },
+        { status: 415 }
+      );
+    }
+
+    if (detectedType !== file.type) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'El contenido del archivo no coincide con el formato declarado.',
+        },
+        { status: 415 }
+      );
+    }
 
     // Fallback for development/testing if BLOB_READ_WRITE_TOKEN is not set
     if (!process.env.BLOB_READ_WRITE_TOKEN) {
-      const bytes = await file.arrayBuffer();
-      const buffer = Buffer.from(bytes);
-      const base64 = buffer.toString('base64');
-      const dataUrl = `data:${file.type};base64,${base64}`;
+      const base64 = Buffer.from(bytes).toString('base64');
+      const dataUrl = `data:${detectedType};base64,${base64}`;
       return NextResponse.json({ success: true, url: dataUrl });
     }
 
-    const blob = await put(uploadName, file, {
+    const blob = await put(uploadName, Buffer.from(bytes), {
       access: 'public',
-      contentType: file.type,
+      contentType: detectedType,
     });
 
     return NextResponse.json({ success: true, url: blob.url });

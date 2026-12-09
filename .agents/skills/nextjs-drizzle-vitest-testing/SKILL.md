@@ -17,7 +17,8 @@ Use this skill when writing or updating unit, repository, Server Action, or Reac
 
 ### 6. Route Handler Tests (`app/api/**/route.test.ts`)
 - Mark the file `// @vitest-environment node`; `test/setup.ts` skips its DOM polyfills when `window` is undefined. Under jsdom, undici's multipart parser rejects jsdom `File` objects, so `request.formData()` fails with a 500.
-- Build the multipart body by hand (boundary + `Content-Disposition` / `Content-Type` parts) and set `content-type: multipart/form-data; boundary=…`; passing a `FormData` instance as `body` does not serialize reliably in that setup.
+- Build the multipart body by hand (boundary + `Content-Disposition` / `Content-Type` parts) and set `content-type: multipart/form-data; boundary=…`; passing a `FormData` instance as `body` does not serialize reliably in that setup. Encode the parts and concatenate them as bytes (`TextEncoder` + a `concatBytes` helper), and cast the result to `BodyInit`: a text body corrupts signature bytes ≥ `0x80`, and this TS version does not accept `Uint8Array` as `BodyInit` directly.
+- The upload route sniffs magic bytes, so fixtures must carry a real header for the declared type (PNG `89 50 4E 47 …`, JPEG `FF D8 FF`, `GIF89a`, `RIFF….WEBP`, `ftypavif`); `abc` labelled `image/png` is a 415 fixture, not a success one.
 - Mock `@vercel/blob` and `@/src/modules/admin-auth/infrastructure/FirebaseTokenVerifier` rather than booting the real Firebase Admin SDK, and assert the sanitized object name passed to `put()`.
 
 ## Layer-Specific Testing Recipes
