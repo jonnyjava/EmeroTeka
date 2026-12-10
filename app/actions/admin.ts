@@ -12,8 +12,6 @@ import {
   MagazineIssueOptionDTO,
 } from '@/src/modules/admin-management/domain/ArticleAdminEntity';
 import { ThemeAdminDTO } from '@/src/modules/admin-management/domain/ThemeAdminEntity';
-import { VerifyAdminTokenUseCase } from '@/src/modules/admin-auth/application/VerifyAdminTokenUseCase';
-import { FirebaseTokenVerifier } from '@/src/modules/admin-auth/infrastructure/FirebaseTokenVerifier';
 
 // Composition root for Admin Management Server Actions
 const adminRepository = new PostgresAdminManagementRepository();
@@ -22,11 +20,36 @@ const manageMagazineIssuesUseCase = new ManageMagazineIssuesUseCase(adminReposit
 const manageArticlesUseCase = new ManageArticlesUseCase(adminRepository);
 const manageThemesUseCase = new ManageThemesUseCase(adminRepository);
 
-// Server-side authorization: every mutation verifies the caller's Firebase ID token.
-const verifyAdminTokenUseCase = new VerifyAdminTokenUseCase(new FirebaseTokenVerifier());
+// Lazily load the Firebase Admin token verifier only when a mutation needs it.
+// Importing `firebase-admin` at module scope pulls `jwks-rsa` → `jose` (ESM),
+// which fails with ERR_REQUIRE_ESM in the Vercel Lambda runtime. Read actions
+// never need auth, so they must not trigger this chain at module load time.
+let verifyAdminTokenUseCase:
+  | InstanceType<
+      NonNullable<
+        typeof import('@/src/modules/admin-auth/application/VerifyAdminTokenUseCase')[
+          'VerifyAdminTokenUseCase'
+        ]
+      >
+    >
+  | null = null;
+
+async function getVerifyAdminTokenUseCase() {
+  if (!verifyAdminTokenUseCase) {
+    const { VerifyAdminTokenUseCase } = await import(
+      '@/src/modules/admin-auth/application/VerifyAdminTokenUseCase'
+    );
+    const { FirebaseTokenVerifier } = await import(
+      '@/src/modules/admin-auth/infrastructure/FirebaseTokenVerifier'
+    );
+    verifyAdminTokenUseCase = new VerifyAdminTokenUseCase(new FirebaseTokenVerifier());
+  }
+  return verifyAdminTokenUseCase;
+}
 
 async function assertAdminSession(idToken: string): Promise<void> {
-  await verifyAdminTokenUseCase.execute(idToken);
+  const useCase = await getVerifyAdminTokenUseCase();
+  await useCase.execute(idToken);
 }
 
 export interface ServerActionResponse<T> {
