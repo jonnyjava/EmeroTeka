@@ -65,6 +65,38 @@ const MONTH_NAMES = [
   'Diciembre',
 ];
 
+/**
+ * Cover thumbnail that degrades to the placeholder icon instead of a broken
+ * image when the URL cannot be loaded (host not allowlisted, 404, expired
+ * blob). Without this, a failed cover renders the browser's broken-image glyph
+ * next to the raw URL. Callers pass `key={src}` so the state resets per URL.
+ */
+function IssueCoverThumbnail({ src, alt }: { src: string; alt: string }) {
+  const [failed, setFailed] = useState(false);
+
+  if (failed) {
+    return (
+      <div
+        data-testid="magazine-issue-cover-fallback"
+        className="absolute inset-0 bg-[#152042] text-[#D2A446] flex items-center justify-center"
+      >
+        <ImageIcon className="w-4 h-4" />
+      </div>
+    );
+  }
+
+  return (
+    <Image
+      src={src}
+      alt={alt}
+      fill
+      referrerPolicy="no-referrer"
+      className="object-cover"
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
 export function MagazineIssueManagementSection() {
   const [issues, setIssues] = useState<MagazineIssueAdminDTO[]>([]);
   const [magazines, setMagazines] = useState<MagazineAdminDTO[]>([]);
@@ -418,12 +450,10 @@ export function MagazineIssueManagementSection() {
                       <div className="flex items-center gap-3">
                         {issue.coverImageUrl ? (
                           <div className="w-8 h-10 bg-[#E2E8F0] relative overflow-hidden shrink-0 border border-[#CBD5E1]">
-                            <Image
+                            <IssueCoverThumbnail
+                              key={issue.coverImageUrl}
                               src={issue.coverImageUrl}
-                              alt={`Nº ${issue.issueNumber}`}
-                              fill
-                              referrerPolicy="no-referrer"
-                              className="object-cover"
+                              alt={`Portada de la edición Nº ${issue.issueNumber}`}
                             />
                           </div>
                         ) : (
@@ -658,12 +688,10 @@ export function MagazineIssueManagementSection() {
                 {formData.coverImageUrl && (
                   <div className="mt-2 flex items-center gap-3 p-2 bg-slate-50 border border-[#CBD5E1]">
                     <div className="w-10 h-12 relative bg-slate-200 shrink-0 border">
-                      <Image
+                      <IssueCoverThumbnail
+                        key={formData.coverImageUrl}
                         src={formData.coverImageUrl}
-                        alt="Preview"
-                        fill
-                        referrerPolicy="no-referrer"
-                        className="object-cover"
+                        alt="Portada de la edición"
                       />
                     </div>
                     <div className="flex-1 truncate">

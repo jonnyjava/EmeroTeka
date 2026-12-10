@@ -23,3 +23,5 @@
 - [done] Reject uploads whose bytes do not match the declared image type by sniffing PNG/JPEG/GIF/WebP/AVIF signatures in /api/upload.
 - [done] Upgrade Next.js to 16.4.5 to clear the Snyk vulnerability block on deployment.
 - [done] Move GitHub Actions to checkout@v7 and setup-node@v7 so CI no longer runs on the deprecated Node 20 runner.
+- [done] Render uploaded Vercel Blob covers in the admin Ediciones tab by allowing `*.public.blob.vercel-storage.com` in `images.remotePatterns`, asserted by `next.config.test.ts` through Next's own `hasRemoteMatch`.
+- [done] Contain admin render errors: add the `app/admin/error.tsx` route boundary (prints `error.digest`) so one failing section no longer replaces the whole document via `global-error`, and degrade a failed cover thumbnail to the placeholder icon instead of a broken image.

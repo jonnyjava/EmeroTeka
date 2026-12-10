@@ -12,7 +12,9 @@ const nextConfig: NextConfig = {
     '*.europe-west2.run.app',
     '*.run.app',
   ],
-  // Allow access to remote image placeholder.
+  // Remote image allowlist: the placeholder host plus the Vercel Blob host that
+  // /api/upload returns. The Blob store id is only known at runtime, so the
+  // pattern is the wildcard subdomain (picomatch `*` does not cross a dot).
   images: {
     remotePatterns: [
       {
@@ -20,6 +22,12 @@ const nextConfig: NextConfig = {
         hostname: 'picsum.photos',
         port: '',
         pathname: '/**', // This allows any path under the hostname
+      },
+      {
+        protocol: 'https',
+        hostname: '*.public.blob.vercel-storage.com',
+        port: '',
+        pathname: '/**',
       },
     ],
   },
