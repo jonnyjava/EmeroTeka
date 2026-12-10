@@ -17,6 +17,11 @@ export default function GlobalError({
         <div style={{ padding: '2rem', textAlign: 'center', fontFamily: 'sans-serif' }}>
           <h2>Algo salió mal</h2>
           <p>{error?.message || 'Error inesperado'}</p>
+          {error?.digest && (
+            <p style={{ fontSize: '0.75rem', fontFamily: 'monospace', color: '#555' }}>
+              digest: {error.digest}
+            </p>
+          )}
           <button onClick={() => reset()}>Intentar de nuevo</button>
         </div>
       </body>
