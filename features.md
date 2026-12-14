@@ -27,6 +27,7 @@
 - [done] Contain admin render errors: add the `app/admin/error.tsx` route boundary (prints `error.digest`) so one failing section no longer replaces the whole document via `global-error`, and degrade a failed cover thumbnail to the placeholder icon instead of a broken image.
 - [done] add some icons in the ThemeManagementSection icon selector: a flask for Science, a scroll for History, a camera for Photography, a brain for Psicology, a telescope for astronomy, a cog for engineering, a leaf for nature. put them at the beginning of the list. Remove: Flag, Star, Anchor, Globe, Sun, Mountain and Navigation
 - [done] add pagination only in Article tab inside the Admin section each page should contain 10 articles. 
+- [done] Fix ERR_REQUIRE_ESM in production: pin `jose@5.10.0` (CJS) under `jwks-rsa` via package.json overrides so the `firebase-admin` -> `jwks-rsa` -> `jose` chain loads on the Lambda Node without require(esm); guarded by `src/lib/firebase-admin.test.ts`.
 - [pending] change the way the tag list is shown in the Tag tab inside the Admin section. I want them in secuence. Use the badge stile to show them with the counter between parenthesis. Example: "TagName (11)", without #
 - [pending] Add a button in the admin page header to open the app in a new window
 - [pending] Add a button in the homepage header to go to the admin page
