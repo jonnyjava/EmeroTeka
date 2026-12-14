@@ -3,17 +3,17 @@
 import React, { useState, useEffect, useTransition } from 'react';
 import {
   Compass,
-  Globe,
   Map,
   BookOpen,
   Sparkles,
-  Mountain,
-  Navigation,
-  Anchor,
-  Sun,
   Flame,
-  Flag,
-  Star,
+  FlaskConical,
+  Scroll,
+  Camera,
+  Brain,
+  Telescope,
+  Cog,
+  Leaf,
   Plus,
   Search,
   Edit2,
@@ -40,18 +40,18 @@ import {
 import { requireAdminIdToken } from '@/src/modules/admin-auth/presentation/requireAdminIdToken';
 
 const AVAILABLE_ICONS = [
+  { name: 'FlaskConical', icon: FlaskConical },
+  { name: 'Scroll', icon: Scroll },
+  { name: 'Camera', icon: Camera },
+  { name: 'Brain', icon: Brain },
+  { name: 'Telescope', icon: Telescope },
+  { name: 'Cog', icon: Cog },
+  { name: 'Leaf', icon: Leaf },
   { name: 'Compass', icon: Compass },
-  { name: 'Globe', icon: Globe },
   { name: 'Map', icon: Map },
   { name: 'BookOpen', icon: BookOpen },
   { name: 'Sparkles', icon: Sparkles },
-  { name: 'Mountain', icon: Mountain },
-  { name: 'Navigation', icon: Navigation },
-  { name: 'Anchor', icon: Anchor },
-  { name: 'Sun', icon: Sun },
   { name: 'Flame', icon: Flame },
-  { name: 'Flag', icon: Flag },
-  { name: 'Star', icon: Star },
 ];
 
 export function ThemeManagementSection() {
