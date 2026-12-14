@@ -21,9 +21,11 @@ const manageArticlesUseCase = new ManageArticlesUseCase(adminRepository);
 const manageThemesUseCase = new ManageThemesUseCase(adminRepository);
 
 // Lazily load the Firebase Admin token verifier only when a mutation needs it.
-// Importing `firebase-admin` at module scope pulls `jwks-rsa` → `jose` (ESM),
-// which fails with ERR_REQUIRE_ESM in the Vercel Lambda runtime. Read actions
-// never need auth, so they must not trigger this chain at module load time.
+// Read actions never need auth, so they must not trigger the
+// `firebase-admin` → `jwks-rsa` → `jose` chain at module load time. (`jose` is
+// pinned to 5.x CJS under `jwks-rsa` via package.json overrides — see
+// src/lib/firebase-admin.test.ts — because jwks-rsa 4.x otherwise resolves
+// ESM-only jose 6 and throws ERR_REQUIRE_ESM on the Vercel Lambda runtime.)
 let verifyAdminTokenUseCase:
   | InstanceType<
       NonNullable<

@@ -13,6 +13,8 @@ import {
   CheckCircle2,
   Sparkles,
   ArrowUpDown,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -35,6 +37,8 @@ import {
 } from '@/app/actions/admin';
 import { requireAdminIdToken } from '@/src/modules/admin-auth/presentation/requireAdminIdToken';
 
+const ARTICLES_PER_PAGE = 10;
+
 export function ArticleManagementSection() {
   const [articles, setArticles] = useState<ArticleAdminDTO[]>([]);
   const [magazines, setMagazines] = useState<MagazineAdminDTO[]>([]);
@@ -46,6 +50,7 @@ export function ArticleManagementSection() {
   const [onlyFeatured, setOnlyFeatured] = useState(false);
   const [sortBy, setSortBy] = useState<'title' | 'magazineIssue'>('title');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+  const [currentPage, setCurrentPage] = useState(1);
 
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -209,7 +214,17 @@ export function ArticleManagementSection() {
     return result;
   }, [articles, onlyFeatured, sortBy, sortOrder]);
 
+  const totalPages = Math.max(1, Math.ceil(processedArticles.length / ARTICLES_PER_PAGE));
+  // Clamp at render time when the list shrank (e.g. last row of the last page
+  // deleted); filter/sort changes reset currentPage(1) in their handlers below.
+  const effectivePage = Math.min(currentPage, totalPages);
+  const paginatedArticles = processedArticles.slice(
+    (effectivePage - 1) * ARTICLES_PER_PAGE,
+    effectivePage * ARTICLES_PER_PAGE
+  );
+
   const handleSort = (column: 'title' | 'magazineIssue') => {
+    setCurrentPage(1);
     if (sortBy === column) {
       setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
     } else {
@@ -398,7 +413,10 @@ export function ArticleManagementSection() {
             type="text"
             placeholder="Buscar artículos por título, autor o temática..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setCurrentPage(1);
+            }}
             className="pl-9 text-xs bg-white border-[#CBD5E1] rounded-none h-9 text-[#1B275E] w-full"
           />
         </div>
@@ -406,7 +424,10 @@ export function ArticleManagementSection() {
         <select
           data-testid="article-filter-magazine"
           value={selectedMagazineId || ''}
-          onChange={(e) => setSelectedMagazineId(e.target.value ? Number(e.target.value) : undefined)}
+          onChange={(e) => {
+            setSelectedMagazineId(e.target.value ? Number(e.target.value) : undefined);
+            setCurrentPage(1);
+          }}
           className="text-xs bg-white border border-[#CBD5E1] px-3 py-2 rounded-none h-9 text-[#1B275E] cursor-pointer w-full sm:w-auto"
         >
           <option value="">Todas las Revistas</option>
@@ -420,7 +441,10 @@ export function ArticleManagementSection() {
         <Button
           data-testid="article-toggle-featured"
           type="button"
-          onClick={() => setOnlyFeatured(!onlyFeatured)}
+          onClick={() => {
+            setOnlyFeatured(!onlyFeatured);
+            setCurrentPage(1);
+          }}
           className={`text-xs font-mono uppercase h-9 px-3.5 rounded-none flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
             onlyFeatured
               ? 'bg-[#D2A446] hover:bg-[#B88E3A] text-[#1B275E] font-bold border-[#D2A446]'
@@ -476,7 +500,7 @@ export function ArticleManagementSection() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2E8F0]">
-              {processedArticles.map((art) => (
+              {paginatedArticles.map((art) => (
                 <tr key={art.id} data-testid={`article-row-${art.id}`} className="hover:bg-[#F8FAFC] transition-colors">
                   <td className="py-3 px-4">
                     <div className="flex flex-col">
@@ -565,6 +589,59 @@ export function ArticleManagementSection() {
           </table>
         )}
       </div>
+
+      {/* Pagination (only when there is more than one page) */}
+      {totalPages > 1 && (
+        <div data-testid="articles-pagination" className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <span data-testid="articles-pagination-info" className="text-xs font-mono text-[#64748B]">
+            Mostrando {(effectivePage - 1) * ARTICLES_PER_PAGE + 1}–{Math.min(effectivePage * ARTICLES_PER_PAGE, processedArticles.length)} de {processedArticles.length} artículos
+          </span>
+          <div className="flex flex-wrap items-center gap-1">
+            <Button
+              data-testid="articles-pagination-prev"
+              type="button"
+              aria-label="Página anterior"
+              disabled={effectivePage === 1}
+              onClick={() => setCurrentPage(Math.max(1, effectivePage - 1))}
+              className="text-xs font-mono h-8 px-2.5 rounded-none flex items-center gap-1 cursor-pointer bg-white text-[#1B275E] border border-[#CBD5E1] hover:bg-[#F8FAFC]"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+              Anterior
+            </Button>
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
+              const isActive = page === effectivePage;
+              return (
+                <Button
+                  key={page}
+                  data-testid={`articles-pagination-page-${page}`}
+                  type="button"
+                  aria-label={`Ir a la página ${page}`}
+                  aria-current={isActive ? 'page' : undefined}
+                  onClick={() => setCurrentPage(page)}
+                  className={`text-xs font-mono h-8 px-3 rounded-none cursor-pointer ${
+                    isActive
+                      ? 'bg-[#D2A446] hover:bg-[#B88E3A] text-[#1B275E] font-bold border border-[#D2A446]'
+                      : 'bg-white text-[#1B275E] border border-[#CBD5E1] hover:bg-[#F8FAFC]'
+                  }`}
+                >
+                  {page}
+                </Button>
+              );
+            })}
+            <Button
+              data-testid="articles-pagination-next"
+              type="button"
+              aria-label="Página siguiente"
+              disabled={effectivePage === totalPages}
+              onClick={() => setCurrentPage(Math.min(totalPages, effectivePage + 1))}
+              className="text-xs font-mono h-8 px-2.5 rounded-none flex items-center gap-1 cursor-pointer bg-white text-[#1B275E] border border-[#CBD5E1] hover:bg-[#F8FAFC]"
+            >
+              Siguiente
+              <ChevronRight className="w-3.5 h-3.5" />
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Modal Dialog: Create / Edit Article */}
       {isModalOpen && (
