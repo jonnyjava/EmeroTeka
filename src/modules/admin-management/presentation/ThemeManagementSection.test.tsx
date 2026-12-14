@@ -113,4 +113,31 @@ describe('ThemeManagementSection Component', () => {
     // The form stays open so the admin can sign in again and retry.
     expect(screen.getByTestId('theme-form-name')).toBeInTheDocument();
   });
+
+  it('shows the updated icon selector with new icons first and removed icons absent', async () => {
+    render(<ThemeManagementSection />);
+    await screen.findByText('Exploración');
+
+    fireEvent.click(screen.getByTestId('theme-create-btn'));
+
+    const expectedFirst = ['FlaskConical', 'Scroll', 'Camera', 'Brain', 'Telescope', 'Cog', 'Leaf'];
+    const removed = ['Flag', 'Star', 'Anchor', 'Globe', 'Sun', 'Mountain', 'Navigation'];
+
+    const firstSeven = expectedFirst.map((name) => screen.getByRole('button', { name }));
+    for (let i = 0; i < firstSeven.length - 1; i++) {
+      expect(
+        firstSeven[i].compareDocumentPosition(firstSeven[i + 1]) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+
+    // New icons come before the existing Compass option.
+    const compass = screen.getByRole('button', { name: 'Compass' });
+    expect(
+      firstSeven[0].compareDocumentPosition(compass) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    for (const name of removed) {
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+    }
+  });
 });

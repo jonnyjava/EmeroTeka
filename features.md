@@ -25,7 +25,7 @@
 - [done] Move GitHub Actions to checkout@v7 and setup-node@v7 so CI no longer runs on the deprecated Node 20 runner.
 - [done] Render uploaded Vercel Blob covers in the admin Ediciones tab by allowing `*.public.blob.vercel-storage.com` in `images.remotePatterns`, asserted by `next.config.test.ts` through Next's own `hasRemoteMatch`.
 - [done] Contain admin render errors: add the `app/admin/error.tsx` route boundary (prints `error.digest`) so one failing section no longer replaces the whole document via `global-error`, and degrade a failed cover thumbnail to the placeholder icon instead of a broken image.
-- [pending] add some icons in the ThemeManagementSection icon selector: a flask for Science, a scroll for History, a camera for Photography, a brain for Psicology, a telescope for astronomy, a cog for engineering, a leaf for nature. put them at the beginning of the list. Remove: Flag, Star, Anchor, Globe, Sun, Mountain and Navigation
+- [done] add some icons in the ThemeManagementSection icon selector: a flask for Science, a scroll for History, a camera for Photography, a brain for Psicology, a telescope for astronomy, a cog for engineering, a leaf for nature. put them at the beginning of the list. Remove: Flag, Star, Anchor, Globe, Sun, Mountain and Navigation
 - [pending] add pagination only in Article tab inside the Admin section each page should contain 10 articles. 
 - [pending] change the way the tag list is shown in the Tag tab inside the Admin section. I want them in secuence. Use the badge stile to show them with the counter between parenthesis. Example: "TagName (11)", without #
 - [pending] Add a button in the admin page header to open the app in a new window
