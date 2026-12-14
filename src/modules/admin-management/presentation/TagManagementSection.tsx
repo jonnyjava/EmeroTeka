@@ -76,7 +76,7 @@ export function TagManagementSection() {
         />
       </div>
 
-      {/* Table */}
+      {/* Tag badges in sequence */}
       <div className="bg-white border border-[#CBD5E1] shadow-xs overflow-x-auto">
         {isLoading ? (
           <div className="p-12 flex flex-col items-center justify-center text-center text-[#64748B]">
@@ -89,30 +89,16 @@ export function TagManagementSection() {
             <p className="text-xs mt-1">Las etiquetas se generan automáticamente al crear o editar artículos.</p>
           </div>
         ) : (
-          <table data-testid="tags-table" className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="bg-[#0E152E] text-white font-mono uppercase tracking-wider text-[10px] border-b border-[#23356E]">
-                <th className="py-3 px-4">Etiqueta (Tag)</th>
-                <th className="py-3 px-4 text-right">Artículos Asociados</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#E2E8F0]">
-              {filteredTags.map((item) => (
-                <tr key={item.tag} className="hover:bg-[#F8FAFC] transition-colors">
-                  <td className="py-3 px-4">
-                    <span className="font-mono font-medium text-[#1B275E] text-sm">
-                      #{item.tag}
-                    </span>
-                  </td>
-                  <td className="py-3 px-4 text-right font-mono">
-                    <Badge className="bg-[#1B275E]/10 text-[#1B275E] border border-[#1B275E]/20 text-xs px-2.5 py-0.5 rounded-none">
-                      {item.count} {item.count === 1 ? 'artículo' : 'artículos'}
-                    </Badge>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div data-testid="tags-list" className="flex flex-wrap gap-2 p-4">
+            {filteredTags.map((item) => (
+              <Badge
+                key={item.tag}
+                className="bg-[#1B275E]/10 text-[#1B275E] border border-[#1B275E]/20 text-xs font-mono px-2.5 py-0.5 rounded-none"
+              >
+                {`${item.tag} (${item.count})`}
+              </Badge>
+            ))}
+          </div>
         )}
       </div>
     </div>
