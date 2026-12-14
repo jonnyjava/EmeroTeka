@@ -69,6 +69,18 @@ describe('ArticleManagementSection Component', () => {
     },
   ];
 
+  const makeArticles = (count: number): ArticleAdminDTO[] =>
+    Array.from({ length: count }, (_, i) => {
+      const n = i + 1;
+      return {
+        ...mockArticles[0],
+        id: 1000 + n,
+        title: `Articulo ${String(n).padStart(2, '0')}`,
+        tags: '',
+        featured: false,
+      };
+    });
+
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(adminActions.getAdminMagazinesAction).mockResolvedValue({
@@ -188,6 +200,126 @@ describe('ArticleManagementSection Component', () => {
 
     await waitFor(() => {
       expect(adminActions.deleteAdminArticleAction).toHaveBeenCalledWith('test-token', 100);
+    });
+  });
+
+  it('hides the pagination bar when there is only one page', async () => {
+    render(<ArticleManagementSection />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('article-row-100')).toBeInTheDocument();
+    });
+
+    expect(screen.queryByTestId('articles-pagination')).not.toBeInTheDocument();
+  });
+
+  it('paginates 25 articles in pages of 10 with numbered page buttons', async () => {
+    vi.mocked(adminActions.getAdminArticlesAction).mockResolvedValue({
+      success: true,
+      data: makeArticles(25),
+    });
+
+    render(<ArticleManagementSection />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('articles-table')).toBeInTheDocument();
+    });
+
+    // Page 1: first 10 rows only
+    expect(screen.getByTestId('article-row-1001')).toBeInTheDocument();
+    expect(screen.getByTestId('article-row-1010')).toBeInTheDocument();
+    expect(screen.queryByTestId('article-row-1011')).not.toBeInTheDocument();
+    expect(screen.getByTestId('articles-pagination')).toBeInTheDocument();
+    expect(screen.getByTestId('articles-pagination-info')).toHaveTextContent(
+      'Mostrando 1–10 de 25 artículos'
+    );
+    expect(screen.getByTestId('articles-pagination-prev')).toBeDisabled();
+    expect(screen.getByTestId('articles-pagination-next')).not.toBeDisabled();
+    expect(screen.getByTestId('articles-pagination-page-1')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByTestId('articles-pagination-page-2')).not.toHaveAttribute('aria-current');
+
+    // Next -> page 2
+    fireEvent.click(screen.getByTestId('articles-pagination-next'));
+    expect(screen.getByTestId('article-row-1011')).toBeInTheDocument();
+    expect(screen.getByTestId('article-row-1020')).toBeInTheDocument();
+    expect(screen.queryByTestId('article-row-1001')).not.toBeInTheDocument();
+    expect(screen.getByTestId('articles-pagination-info')).toHaveTextContent(
+      'Mostrando 11–20 de 25 artículos'
+    );
+    expect(screen.getByTestId('articles-pagination-page-2')).toHaveAttribute('aria-current', 'page');
+
+    // Numbered button jumps straight to the last (partial) page
+    fireEvent.click(screen.getByTestId('articles-pagination-page-3'));
+    expect(screen.getByTestId('article-row-1021')).toBeInTheDocument();
+    expect(screen.getByTestId('article-row-1025')).toBeInTheDocument();
+    expect(screen.queryByTestId('article-row-1020')).not.toBeInTheDocument();
+    expect(screen.getByTestId('articles-pagination-info')).toHaveTextContent(
+      'Mostrando 21–25 de 25 artículos'
+    );
+    expect(screen.getByTestId('articles-pagination-next')).toBeDisabled();
+    expect(screen.getByTestId('articles-pagination-prev')).not.toBeDisabled();
+    expect(screen.getByTestId('articles-pagination-page-3')).toHaveAttribute('aria-current', 'page');
+
+    // Prev returns to page 2
+    fireEvent.click(screen.getByTestId('articles-pagination-prev'));
+    expect(screen.getByTestId('article-row-1011')).toBeInTheDocument();
+    expect(screen.getByTestId('articles-pagination-page-2')).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('resets to page 1 when the featured filter changes', async () => {
+    const articles = makeArticles(25).map((a, i) => ({ ...a, featured: i < 15 }));
+    vi.mocked(adminActions.getAdminArticlesAction).mockResolvedValue({
+      success: true,
+      data: articles,
+    });
+
+    render(<ArticleManagementSection />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('articles-table')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('articles-pagination-page-3'));
+    expect(screen.getByTestId('articles-pagination-info')).toHaveTextContent(
+      'Mostrando 21–25 de 25 artículos'
+    );
+
+    fireEvent.click(screen.getByTestId('article-toggle-featured'));
+
+    expect(screen.getByTestId('articles-pagination-info')).toHaveTextContent(
+      'Mostrando 1–10 de 15 artículos'
+    );
+    expect(screen.getByTestId('articles-pagination-page-1')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByTestId('article-row-1001')).toBeInTheDocument();
+    expect(screen.queryByTestId('article-row-1016')).not.toBeInTheDocument();
+  });
+
+  it('clamps back to page 1 after deleting the last row of the last page', async () => {
+    vi.mocked(adminActions.getAdminArticlesAction)
+      .mockResolvedValueOnce({ success: true, data: makeArticles(11) })
+      .mockResolvedValueOnce({ success: true, data: makeArticles(10) });
+    vi.mocked(adminActions.deleteAdminArticleAction).mockResolvedValueOnce({
+      success: true,
+      data: true,
+    });
+
+    render(<ArticleManagementSection />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('articles-pagination')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('articles-pagination-page-2'));
+    expect(screen.getByTestId('article-row-1011')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('article-delete-btn-1011'));
+    fireEvent.click(screen.getByTestId('article-confirm-delete-btn'));
+
+    await waitFor(() => {
+      expect(adminActions.deleteAdminArticleAction).toHaveBeenCalledWith('test-token', 1011);
+      expect(screen.queryByTestId('articles-pagination')).not.toBeInTheDocument();
+      expect(screen.getByTestId('article-row-1001')).toBeInTheDocument();
+      expect(screen.queryByTestId('article-row-1011')).not.toBeInTheDocument();
     });
   });
 });
