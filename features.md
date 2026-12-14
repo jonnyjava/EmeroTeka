@@ -25,3 +25,14 @@
 - [done] Move GitHub Actions to checkout@v7 and setup-node@v7 so CI no longer runs on the deprecated Node 20 runner.
 - [done] Render uploaded Vercel Blob covers in the admin Ediciones tab by allowing `*.public.blob.vercel-storage.com` in `images.remotePatterns`, asserted by `next.config.test.ts` through Next's own `hasRemoteMatch`.
 - [done] Contain admin render errors: add the `app/admin/error.tsx` route boundary (prints `error.digest`) so one failing section no longer replaces the whole document via `global-error`, and degrade a failed cover thumbnail to the placeholder icon instead of a broken image.
+- [pending] add some icons in the ThemeManagementSection icon selector: a flask for Science, a scroll for History, a camera for Photography, a brain for Psicology, a telescope for astronomy, a cog for engineering, a leaf for nature. put them at the beginning of the list. Remove: Flag, Star, Anchor, Globe, Sun, Mountain and Navigation
+- [pending] add pagination only in Article tab inside the Admin section each page should contain 10 articles. 
+- [pending] change the way the tag list is shown in the Tag tab inside the Admin section. I want them in secuence. Use the badge stile to show them with the counter between parenthesis. Example: "TagName (11)", without #
+- [pending] Add a button in the admin page header to open the app in a new window
+- [pending] Add a button in the homepage header to go to the admin page
+- [pending] in the homepage, in the header, add a button to go to the admin page
+- [pending] in the homepage, in the LocationSearchBox, populate the availableYears only with years that have at least one MagazineIssues
+- [pending] in the homepage, in the LocationSearchBox, the tag selector, once opened appears hidden under the bSearchBox border, change the display to make it overlay over the box border
+- [pending] in the homepage, in the LocationSearchBox, add a toggle to show only Featured articles or not (by devault is On). Use a visual toggle, not a button that says On/Off
+- [pending] In the homepage, in the ArticleCard show a yellow badge when the article is marked as Featured
+- [pending] Localize this app with i18next.Run `npx i18next-cli localize --print-agent-prompt` and follow the steps it prints, in order, checking each one before the next.
