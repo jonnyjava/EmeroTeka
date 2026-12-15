@@ -29,6 +29,7 @@
 - [done] add pagination only in Article tab inside the Admin section each page should contain 10 articles. 
 - [done] Fix ERR_REQUIRE_ESM in production: pin `jose@5.10.0` (CJS) under `jwks-rsa` via package.json overrides so the `firebase-admin` -> `jwks-rsa` -> `jose` chain loads on the Lambda Node without require(esm); guarded by `src/lib/firebase-admin.test.ts`.
 - [done] change the way the tag list is shown in the Tag tab inside the Admin section. I want them in secuence. Use the badge stile to show them with the counter between parenthesis. Example: "TagName (11)", without #
+- [done] Fix "Authentication required" on every admin save: `verifyIdToken(token, true)` needs a service-account credential the projectId-only Admin init never provides, so its revocation lookup always threw `app/invalid-credential`; `FirebaseTokenVerifier` now falls back to signature-only verification on that credential-unavailable code only, while token rejections (revoked/disabled/invalid) still fail closed.
 - [pending] Add a button in the admin page header to open the app in a new window
 - [pending] Add a button in the homepage header to go to the admin page
 - [pending] in the homepage, in the header, add a button to go to the admin page
